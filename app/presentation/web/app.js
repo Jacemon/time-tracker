@@ -197,7 +197,7 @@ function renderSummary(elapsedSeconds = 0) {
     estimatedLeaveDisplay.textContent = 'Выходной';
     estimatedLeaveDisplay.className = 'leave-value done';
   } else if (remainingSec === 0) {
-    estimatedLeaveDisplay.textContent = 'Норма выполнена';
+    estimatedLeaveDisplay.textContent = 'Готово';
     estimatedLeaveDisplay.className = 'leave-value done';
   } else {
     const leaveBase = todayStartTime ? todayStartTime.getTime() : Date.now();
