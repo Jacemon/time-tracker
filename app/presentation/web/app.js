@@ -175,6 +175,58 @@ function parseJwt(token) {
   return JSON.parse(atob(base64));
 }
 
+function requestNotificationPermissionIfNeeded() {
+  if (typeof Notification === 'undefined') return;
+  if (Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+
+async function showNormCompletedNotification(totalSec) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const title = 'Time Tracker: норма выполнена';
+  const options = {
+    body: `Вы отработали ${formatDuration(totalSec * 1000)}. Можно завершать рабочий день.`,
+    icon: '/static/icon.svg',
+    badge: '/static/icon.svg',
+    tag: 'daily-norm-completed'
+  };
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (registration && typeof registration.showNotification === 'function') {
+        await registration.showNotification(title, options);
+        return;
+      }
+    }
+  } catch (err) {
+    // fallback на обычный Notification
+  }
+
+  try {
+    new Notification(title, options);
+  } catch (err) {
+    // игнорируем, если среда запрещает прямой вызов Notification
+  }
+}
+
+function handleNormNotificationState(todayDate, totalNormSec, remainingSec, currentTotalSec) {
+  const storageKey = `norm_notified_${getDateKey(todayDate)}`;
+  if (totalNormSec <= 0 || remainingSec > 0) {
+    localStorage.removeItem(storageKey);
+    return;
+  }
+  if (!activeType) {
+    return;
+  }
+  if (localStorage.getItem(storageKey) === '1') {
+    return;
+  }
+  localStorage.setItem(storageKey, '1');
+  showNormCompletedNotification(currentTotalSec);
+}
+
 function renderSummary(elapsedSeconds = 0) {
   const currentWork = baseWorkSeconds + (activeType === 'WORK' ? elapsedSeconds : 0);
   const currentBreak = baseBreakSeconds + (activeType === 'BREAK' ? elapsedSeconds : 0);
@@ -184,7 +236,8 @@ function renderSummary(elapsedSeconds = 0) {
   todayBreakDisplay.textContent = formatDuration(currentBreak * 1000);
   todayTotalDisplay.textContent = formatDuration(currentTotal * 1000);
 
-  const todayNorm = getNormForDate(new Date());
+  const nowDate = new Date();
+  const todayNorm = getNormForDate(nowDate);
   const workLimitSec = todayNorm.work_minutes * 60;
   const breakLimitSec = todayNorm.break_minutes * 60;
   const totalNormSec = workLimitSec + breakLimitSec;
@@ -192,6 +245,8 @@ function renderSummary(elapsedSeconds = 0) {
   const remainingSec = Math.max(0, totalNormSec - currentTotal);
   todayRemainingDisplay.textContent = formatDuration(remainingSec * 1000);
   todayRemainingDisplay.classList.toggle('balance-pos', totalNormSec > 0 && remainingSec === 0);
+
+  handleNormNotificationState(nowDate, totalNormSec, remainingSec, currentTotal);
 
   if (totalNormSec === 0) {
     estimatedLeaveDisplay.textContent = 'Выходной';
@@ -892,8 +947,14 @@ document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('add-record-btn').addEventListener('click', openAddModal);
 document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
 
-workBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/work', 'POST')));
-breakBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/break', 'POST')));
+workBtn.addEventListener('click', () => {
+  requestNotificationPermissionIfNeeded();
+  runTimerAction(() => apiRequest('/timer/work', 'POST'));
+});
+breakBtn.addEventListener('click', () => {
+  requestNotificationPermissionIfNeeded();
+  runTimerAction(() => apiRequest('/timer/break', 'POST'));
+});
 stopBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/stop', 'POST')));
 
 document.getElementById('cancel-edit-btn').addEventListener('click', () => {
