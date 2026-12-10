@@ -10,6 +10,7 @@ let editingSessionId = null;
 let editingNormDateStr = null;
 let cachedSessions = [];
 let isTimerActionInFlight = false;
+let weekOffset = 0;
 
 let liveSessionDurationEl = null;
 let liveDayHeaderStatsEl = null;
@@ -48,6 +49,9 @@ const tabStatsBtn = document.getElementById('tab-stats-btn');
 const viewTimer = document.getElementById('view-timer');
 const viewStats = document.getElementById('view-stats');
 const weeklyChart = document.getElementById('weekly-chart');
+const prevWeekBtn = document.getElementById('prev-week-btn');
+const nextWeekBtn = document.getElementById('next-week-btn');
+const weekRangeLabel = document.getElementById('week-range-label');
 
 const editModal = document.getElementById('edit-modal');
 const modalTitle = document.getElementById('modal-title');
@@ -558,16 +562,41 @@ function formatDayHeader(dateObj) {
   return dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+function formatWeekRange(mondayDate, sundayInclusiveDate, offset) {
+  const opts = { day: 'numeric', month: 'short' };
+  const startStr = mondayDate.toLocaleDateString('ru-RU', opts).replace('.', '');
+  const endStr = sundayInclusiveDate.toLocaleDateString('ru-RU', opts).replace('.', '');
+  const prefix = offset === 0 ? 'Текущая неделя: ' : '';
+  return `${prefix}${startStr} — ${endStr}`;
+}
+
 function renderStats(sessions) {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const pyWeekday = getJsWeekdayAsPython(todayStart);
 
-  const mondayStart = new Date(todayStart);
-  mondayStart.setDate(todayStart.getDate() - pyWeekday);
+  const currentMondayStart = new Date(todayStart);
+  currentMondayStart.setDate(todayStart.getDate() - pyWeekday);
+
+  if (weekOffset > 0) {
+    weekOffset = 0;
+  }
+
+  const mondayStart = new Date(currentMondayStart);
+  mondayStart.setDate(currentMondayStart.getDate() + weekOffset * 7);
 
   const sundayEnd = new Date(mondayStart);
   sundayEnd.setDate(mondayStart.getDate() + 7);
+
+  const sundayInclusive = new Date(mondayStart);
+  sundayInclusive.setDate(mondayStart.getDate() + 6);
+
+  if (weekRangeLabel) {
+    weekRangeLabel.textContent = formatWeekRange(mondayStart, sundayInclusive, weekOffset);
+  }
+  if (nextWeekBtn) {
+    nextWeekBtn.disabled = weekOffset >= 0;
+  }
 
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -940,6 +969,22 @@ window.addEventListener('focus', () => {
 
 tabTimerBtn.addEventListener('click', () => switchTab('timer'));
 tabStatsBtn.addEventListener('click', () => switchTab('stats'));
+
+if (prevWeekBtn) {
+  prevWeekBtn.addEventListener('click', () => {
+    weekOffset -= 1;
+    renderStats(cachedSessions);
+  });
+}
+
+if (nextWeekBtn) {
+  nextWeekBtn.addEventListener('click', () => {
+    if (weekOffset < 0) {
+      weekOffset += 1;
+      renderStats(cachedSessions);
+    }
+  });
+}
 
 document.getElementById('login-btn').addEventListener('click', () => handleAuth('login'));
 document.getElementById('register-btn').addEventListener('click', () => handleAuth('register'));

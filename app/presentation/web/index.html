@@ -3,218 +3,241 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=3">
+  <link rel="manifest" href="/static/manifest.json?v=4">
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
-  <link rel="stylesheet" href="/static/style.css?v=3">
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
   <div class="container">
-    <div id="auth-section" class="card hidden">
+    <div id="auth-section" class="card auth-card">
       <h1>Time Tracker</h1>
-      <input type="text" id="username" placeholder="Логин" autocomplete="username">
-      <input type="password" id="password" placeholder="Пароль" autocomplete="current-password">
-      <div class="btn-group">
+      <p class="subtitle">Учёт рабочего времени и перерывов</p>
+      <div id="auth-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="username">Логин</label>
+        <input type="text" id="username" placeholder="Введите логин" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" placeholder="Введите пароль" autocomplete="current-password">
+      </div>
+      <div class="auth-buttons">
         <button id="login-btn" class="primary">Войти</button>
         <button id="register-btn" class="secondary">Регистрация</button>
       </div>
-      <p id="auth-error" class="error"></p>
     </div>
 
     <div id="app-section" class="hidden">
-      <header class="header">
-        <span id="user-display"></span>
-        <div class="header-actions">
-          <button id="settings-btn" class="icon-btn" title="Настройки">
-            <img src="/static/icons/settings.svg" class="icon" alt="">
-          </button>
-          <button id="logout-btn" class="small">Выйти</button>
+      <header class="top-bar">
+        <div id="user-display" class="user-badge"></div>
+        <div class="top-actions">
+          <button id="settings-btn" class="icon-btn" title="Настройки"><img src="/static/icons/settings.svg" class="icon" alt=""></button>
+          <button id="logout-btn" class="secondary small-btn">Выйти</button>
         </div>
       </header>
 
-      <div class="tabs">
+      <nav class="tabs">
         <button id="tab-timer-btn" class="tab-btn active">Таймер</button>
         <button id="tab-stats-btn" class="tab-btn">Статистика</button>
-      </div>
+      </nav>
 
-      <div id="view-timer">
+      <section id="view-timer">
         <div class="card timer-card">
           <div id="status-badge" class="badge idle">Не активно</div>
-          <div id="timer-display" class="timer">00:00:00</div>
-          <div class="btn-group">
-            <button id="work-btn" class="work">Работа</button>
-            <button id="break-btn" class="break">Перерыв</button>
-            <button id="stop-btn" class="stop">Стоп</button>
+          <div id="timer-display" class="timer-clock">00:00:00</div>
+          <div class="controls">
+            <button id="work-btn" class="btn-work"><img src="/static/icons/work.svg" class="icon" alt=""><span>Работа</span></button>
+            <button id="break-btn" class="btn-break"><img src="/static/icons/break.svg" class="icon" alt=""><span>Перерыв</span></button>
+            <button id="stop-btn" class="btn-stop" disabled><img src="/static/icons/stop.svg" class="icon" alt=""><span>Стоп</span></button>
           </div>
         </div>
 
-        <div class="summary-grid">
-          <div class="card summary-card">
-            <span class="summary-label">Работа сегодня</span>
-            <strong id="today-work" class="summary-value work-text">00:00:00</strong>
-          </div>
-          <div class="card summary-card">
-            <span class="summary-label">Перерывы сегодня</span>
-            <strong id="today-break" class="summary-value break-text">00:00:00</strong>
-          </div>
-          <div class="card summary-card">
-            <span class="summary-label">Всего сегодня</span>
-            <strong id="today-total" class="summary-value total-text">00:00:00</strong>
-          </div>
-          <div class="card summary-card">
-            <span class="summary-label">Осталось сегодня</span>
-            <strong id="today-remaining" class="summary-value">00:00:00</strong>
-          </div>
-        </div>
-
-        <div class="card leave-card">
-          <span class="summary-label">Предполагаемое время ухода</span>
-          <strong id="estimated-leave-time" class="leave-value">--:--</strong>
-        </div>
-
-        <div class="card progress-card">
-          <div class="progress-header">
-            <span class="summary-label">Прогресс дня</span>
-            <span id="today-progress-text" class="progress-pct">0%</span>
+        <div class="card summary-card">
+          <div class="summary-top">
+            <div>
+              <h3>Сегодня</h3>
+              <div id="today-progress-text" class="progress-pct">0%</div>
+            </div>
+            <div class="leave-box">
+              <span class="stat-label">Уход</span>
+              <strong id="estimated-leave-time" class="leave-value">—</strong>
+            </div>
           </div>
           <div class="progress-track">
             <div id="today-bar-work" class="progress-work" style="width: 0%"></div>
             <div id="today-bar-break" class="progress-break" style="width: 0%"></div>
           </div>
+          <div class="summary-grid">
+            <div class="stat-box">
+              <span class="stat-label">Работа</span>
+              <strong id="today-work">00:00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Перерывы</span>
+              <strong id="today-break">00:00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Всего</span>
+              <strong id="today-total">00:00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Осталось</span>
+              <strong id="today-remaining">00:00:00</strong>
+            </div>
+          </div>
         </div>
 
-        <button id="add-record-btn" class="secondary add-btn">
-          <img src="/static/icons/plus.svg" class="icon" alt="">
-          <span>Добавить запись</span>
-        </button>
-
+        <div class="section-header">
+          <h2>История сессий</h2>
+          <button id="add-record-btn" class="primary small-btn">+ Запись</button>
+        </div>
         <div id="history-container"></div>
-      </div>
+      </section>
 
-      <div id="view-stats" class="hidden">
+      <section id="view-stats" class="hidden">
         <div class="card">
-          <h2>Текущая неделя</h2>
-          <div class="chart-legend">
-            <span class="legend-item"><i class="dot work-dot"></i>Работа</span>
-            <span class="legend-item"><i class="dot break-dot"></i>Перерыв</span>
+          <div class="week-nav">
+            <button id="prev-week-btn" class="secondary small-btn" type="button">&larr; Пред.</button>
+            <span id="week-range-label" class="week-range-label">Текущая неделя</span>
+            <button id="next-week-btn" class="secondary small-btn" type="button">След. &rarr;</button>
           </div>
-          <div id="weekly-chart" class="chart-box"></div>
+          <h3>За выбранную неделю</h3>
+          <div class="summary-grid compact-grid">
+            <div class="stat-box">
+              <span class="stat-label">Работа</span>
+              <strong id="stat-week-work">00:00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Перерывы</span>
+              <strong id="stat-week-break">00:00:00</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Баланс недели</span>
+              <strong id="stat-week-balance">+00:00:00</strong>
+            </div>
+          </div>
+          <div id="weekly-chart" class="weekly-chart"></div>
         </div>
 
-        <div class="summary-grid stats-grid-3">
-          <div class="card summary-card">
-            <span class="summary-label">Работа (нед.)</span>
-            <strong id="stat-week-work" class="summary-value work-text">00:00:00</strong>
-          </div>
-          <div class="card summary-card">
-            <span class="summary-label">Перерывы (нед.)</span>
-            <strong id="stat-week-break" class="summary-value break-text">00:00:00</strong>
-          </div>
-          <div class="card summary-card">
-            <span class="summary-label">Баланс (нед.)</span>
-            <strong id="stat-week-balance" class="summary-value">+00:00:00</strong>
-          </div>
-        </div>
-
         <div class="card">
-          <h2>Текущий месяц</h2>
-          <div class="stats-rows">
-            <div class="stat-row">
-              <span>Чистая работа</span>
-              <strong id="stat-month-work" class="work-text">00:00:00</strong>
+          <h3>За текущий месяц</h3>
+          <div class="summary-grid">
+            <div class="stat-box">
+              <span class="stat-label">Работа</span>
+              <strong id="stat-month-work">00:00:00</strong>
             </div>
-            <div class="stat-row">
-              <span>Перерывы</span>
-              <strong id="stat-month-break" class="break-text">00:00:00</strong>
+            <div class="stat-box">
+              <span class="stat-label">Перерывы</span>
+              <strong id="stat-month-break">00:00:00</strong>
             </div>
-            <div class="stat-row">
-              <span>Всего зафиксировано</span>
-              <strong id="stat-month-total" class="total-text">00:00:00</strong>
+            <div class="stat-box">
+              <span class="stat-label">Всего</span>
+              <strong id="stat-month-total">00:00:00</strong>
             </div>
-            <div class="stat-row">
-              <span>Баланс (активные дни)</span>
+            <div class="stat-box">
+              <span class="stat-label">Баланс месяца</span>
               <strong id="stat-month-balance">+00:00:00</strong>
             </div>
-            <div class="stat-row">
-              <span>Активных дней</span>
-              <strong id="stat-month-days">0</strong>
-            </div>
+          </div>
+          <div class="month-meta">
+            <span>Дней с активностью: <strong id="stat-month-days">0</strong></span>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 
   <div id="edit-modal" class="modal hidden">
     <div class="modal-content card">
-      <h2 id="modal-title">Редактировать запись</h2>
-      <label class="field-label">Тип</label>
-      <select id="edit-type">
-        <option value="WORK">Работа</option>
-        <option value="BREAK">Перерыв</option>
-      </select>
-      <label class="field-label">Начало</label>
-      <input type="datetime-local" id="edit-start" step="1">
-      <label class="field-label">Конец</label>
-      <input type="datetime-local" id="edit-end" step="1">
-      <div class="btn-group">
-        <button id="save-edit-btn" class="primary">Сохранить</button>
-        <button id="cancel-edit-btn" class="secondary">Отмена</button>
+      <h3 id="modal-title">Редактировать запись</h3>
+      <div id="edit-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="edit-type">Тип</label>
+        <select id="edit-type">
+          <option value="WORK">Работа</option>
+          <option value="BREAK">Перерыв</option>
+        </select>
       </div>
-      <p id="edit-error" class="error"></p>
+      <div class="form-group">
+        <label for="edit-start">Начало</label>
+        <input type="datetime-local" id="edit-start" step="1">
+      </div>
+      <div class="form-group">
+        <label for="edit-end">Окончание (пусто, если активно)</label>
+        <input type="datetime-local" id="edit-end" step="1">
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-edit-btn" class="secondary">Отмена</button>
+        <button id="save-edit-btn" class="primary">Сохранить</button>
+      </div>
     </div>
   </div>
 
   <div id="settings-modal" class="modal hidden">
     <div class="modal-content card">
-      <h2>Настройки по умолчанию</h2>
-      <label class="field-label">Норма работы в день</label>
-      <input type="time" id="set-work-time" value="08:00">
-      <label class="field-label">Норма перерыва в день</label>
-      <input type="time" id="set-break-time" value="00:40">
-      <label class="field-label">Выходные дни (норма 00:00)</label>
-      <div class="weekdays-grid" id="set-weekends">
-        <label class="day-check"><input type="checkbox" value="0"><span>Пн</span></label>
-        <label class="day-check"><input type="checkbox" value="1"><span>Вт</span></label>
-        <label class="day-check"><input type="checkbox" value="2"><span>Ср</span></label>
-        <label class="day-check"><input type="checkbox" value="3"><span>Чт</span></label>
-        <label class="day-check"><input type="checkbox" value="4"><span>Пт</span></label>
-        <label class="day-check"><input type="checkbox" value="5" checked><span>Сб</span></label>
-        <label class="day-check"><input type="checkbox" value="6" checked><span>Вс</span></label>
+      <h3>Настройки нормы</h3>
+      <div id="settings-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="set-work-time">Норма работы в день (ЧЧ:ММ)</label>
+        <input type="time" id="set-work-time">
       </div>
-      <label class="field-label">Часовой пояс</label>
-      <div class="tz-row">
+      <div class="form-group">
+        <label for="set-break-time">Норма перерывов в день (ЧЧ:ММ)</label>
+        <input type="time" id="set-break-time">
+      </div>
+      <div class="form-group">
+        <label>Выходные дни недели</label>
+        <div id="set-weekends" class="checkbox-group">
+          <label><input type="checkbox" value="0"> Пн</label>
+          <label><input type="checkbox" value="1"> Вт</label>
+          <label><input type="checkbox" value="2"> Ср</label>
+          <label><input type="checkbox" value="3"> Чт</label>
+          <label><input type="checkbox" value="4"> Пт</label>
+          <label><input type="checkbox" value="5"> Сб</label>
+          <label><input type="checkbox" value="6"> Вс</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="set-timezone">Часовой пояс</label>
         <select id="set-timezone"></select>
-        <label class="tz-auto-label"><input type="checkbox" id="set-timezone-auto"><span>Авто (из браузера)</span></label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="set-timezone-auto"> Автоопределение по устройству
+        </label>
       </div>
-      <div class="btn-group">
-        <button id="save-settings-btn" class="primary">Сохранить</button>
+      <div class="modal-actions">
         <button id="cancel-settings-btn" class="secondary">Отмена</button>
+        <button id="save-settings-btn" class="primary">Сохранить</button>
       </div>
-      <p id="settings-error" class="error"></p>
     </div>
   </div>
 
   <div id="day-norm-modal" class="modal hidden">
     <div class="modal-content card">
-      <h2 id="day-norm-title">Норма на день</h2>
-      <label class="field-label">Норма работы</label>
-      <input type="time" id="day-work-time" value="08:00">
-      <label class="field-label">Норма перерыва</label>
-      <input type="time" id="day-break-time" value="00:40">
-      <div class="btn-group">
-        <button id="save-day-norm-btn" class="primary">Сохранить</button>
-        <button id="cancel-day-norm-btn" class="secondary">Отмена</button>
+      <h3 id="day-norm-title">Норма на день</h3>
+      <div id="day-norm-error" class="error-msg"></div>
+      <div class="form-group">
+        <label for="day-work-time">Норма работы (ЧЧ:ММ)</label>
+        <input type="time" id="day-work-time">
       </div>
-      <p id="day-norm-error" class="error"></p>
+      <div class="form-group">
+        <label for="day-break-time">Норма перерывов (ЧЧ:ММ)</label>
+        <input type="time" id="day-break-time">
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-day-norm-btn" class="secondary">Отмена</button>
+        <button id="save-day-norm-btn" class="primary">Сохранить</button>
+      </div>
     </div>
   </div>
 
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=4"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js');
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+      });
     }
   </script>
 </body>
