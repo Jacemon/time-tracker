@@ -61,7 +61,6 @@ const setWorkTimeInput = document.getElementById('set-work-time');
 const setBreakTimeInput = document.getElementById('set-break-time');
 const setTimezoneInput = document.getElementById('set-timezone');
 const setTimezoneAutoInput = document.getElementById('set-timezone-auto');
-const timezoneOptionsList = document.getElementById('timezone-options');
 const settingsError = document.getElementById('settings-error');
 
 const dayNormModal = document.getElementById('day-norm-modal');
@@ -332,21 +331,37 @@ const COMMON_TIMEZONES = [
   'Asia/Shanghai', 'Asia/Tokyo', 'America/New_York', 'America/Los_Angeles'
 ];
 
+function ensureTimezoneOption(tzValue) {
+  if (!setTimezoneInput || !tzValue) return;
+  const exists = Array.from(setTimezoneInput.options).some(opt => opt.value === tzValue);
+  if (!exists) {
+    const option = document.createElement('option');
+    option.value = tzValue;
+    option.textContent = tzValue;
+    setTimezoneInput.appendChild(option);
+  }
+  setTimezoneInput.value = tzValue;
+}
+
 function populateTimezoneOptions() {
-  if (!timezoneOptionsList) return;
+  if (!setTimezoneInput) return;
   let names = COMMON_TIMEZONES;
   try {
     if (typeof Intl.supportedValuesOf === 'function') {
-      names = Intl.supportedValuesOf('timeZone');
+      const supported = Intl.supportedValuesOf('timeZone');
+      if (Array.isArray(supported) && supported.length > 0) {
+        names = supported;
+      }
     }
   } catch (err) {
     names = COMMON_TIMEZONES;
   }
-  timezoneOptionsList.innerHTML = '';
+  setTimezoneInput.innerHTML = '';
   names.forEach(name => {
     const option = document.createElement('option');
     option.value = name;
-    timezoneOptionsList.appendChild(option);
+    option.textContent = name;
+    setTimezoneInput.appendChild(option);
   });
 }
 
@@ -433,7 +448,8 @@ function openSettingsModal() {
     cb.checked = userSettings.weekend_days.includes(parseInt(cb.value, 10));
   });
   setTimezoneAutoInput.checked = userSettings.timezone_auto;
-  setTimezoneInput.value = userSettings.timezone_auto ? getBrowserTimezone() : userSettings.timezone;
+  const targetTz = userSettings.timezone_auto ? getBrowserTimezone() : userSettings.timezone;
+  ensureTimezoneOption(targetTz);
   setTimezoneInput.disabled = userSettings.timezone_auto;
   settingsModal.classList.remove('hidden');
 }
@@ -913,7 +929,8 @@ document.getElementById('cancel-settings-btn').addEventListener('click', () => {
 setTimezoneAutoInput.addEventListener('change', () => {
   setTimezoneInput.disabled = setTimezoneAutoInput.checked;
   if (setTimezoneAutoInput.checked) {
-    setTimezoneInput.value = getBrowserTimezone();
+    const browserTz = getBrowserTimezone();
+    ensureTimezoneOption(browserTz);
   }
 });
 
