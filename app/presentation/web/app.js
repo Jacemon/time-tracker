@@ -12,6 +12,10 @@ let cachedSessions = [];
 let isTimerActionInFlight = false;
 let weekOffset = 0;
 
+const HISTORY_DAYS_PAGE_SIZE = 7;
+let visibleDaysLimit = HISTORY_DAYS_PAGE_SIZE;
+let historyObserver = null;
+
 let liveSessionDurationEl = null;
 let liveDayHeaderStatsEl = null;
 let liveDayWorkBarEl = null;
@@ -35,6 +39,8 @@ const workBtn = document.getElementById('work-btn');
 const breakBtn = document.getElementById('break-btn');
 const stopBtn = document.getElementById('stop-btn');
 const historyContainer = document.getElementById('history-container');
+const historySentinel = document.getElementById('history-sentinel');
+const loadMoreHistoryBtn = document.getElementById('load-more-history-btn');
 const todayWorkDisplay = document.getElementById('today-work');
 const todayBreakDisplay = document.getElementById('today-break');
 const todayTotalDisplay = document.getElementById('today-total');
@@ -725,21 +731,8 @@ function renderStats(sessions) {
   });
 }
 
-async function loadHistory() {
-  const sessions = await apiRequest('/timer/history');
-  if (!sessions) return;
-  cachedSessions = sessions;
-  renderStats(cachedSessions);
-  historyContainer.innerHTML = '';
-
-  liveSessionDurationEl = null;
-  liveDayHeaderStatsEl = null;
-  liveDayWorkBarEl = null;
-  liveDayBreakBarEl = null;
-
-  const todayKey = getDateKey(new Date());
+function buildDayGroups(sessions) {
   const groups = new Map();
-
   sessions.forEach(s => {
     const startDate = new Date(s.start_time);
     const key = getDateKey(startDate);
@@ -756,117 +749,175 @@ async function loadHistory() {
       group.breakMs += diff;
     }
   });
+  return Array.from(groups.values());
+}
 
-  groups.forEach(group => {
-    const card = document.createElement('div');
-    card.className = 'card day-card';
+function createDayCardElement(group, todayKey) {
+  const card = document.createElement('div');
+  card.className = 'card day-card';
 
-    const header = document.createElement('div');
-    header.className = 'day-header';
+  const header = document.createElement('div');
+  header.className = 'day-header';
 
-    const titleRow = document.createElement('div');
-    titleRow.className = 'day-title-row';
-    const titleSpan = document.createElement('span');
-    titleSpan.className = 'day-title';
-    titleSpan.textContent = formatDayHeader(group.date);
+  const titleRow = document.createElement('div');
+  titleRow.className = 'day-title-row';
+  const titleSpan = document.createElement('span');
+  titleSpan.className = 'day-title';
+  titleSpan.textContent = formatDayHeader(group.date);
 
-    const normBtn = document.createElement('button');
-    normBtn.className = 'day-norm-btn';
-    normBtn.title = 'Норма на этот день';
-    normBtn.innerHTML = '<img src="/static/icons/settings.svg" alt="">';
-    normBtn.addEventListener('click', () => openDayNormModal(group.date));
+  const normBtn = document.createElement('button');
+  normBtn.className = 'day-norm-btn';
+  normBtn.title = 'Норма на этот день';
+  normBtn.innerHTML = '<img src="/static/icons/settings.svg" alt="">';
+  normBtn.addEventListener('click', () => openDayNormModal(group.date));
 
-    titleRow.appendChild(titleSpan);
-    titleRow.appendChild(normBtn);
+  titleRow.appendChild(titleSpan);
+  titleRow.appendChild(normBtn);
 
-    const totalMs = group.workMs + group.breakMs;
-    const norm = getNormForDate(group.date);
-    const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
-    const balanceMs = totalMs - normMs;
-    const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
+  const totalMs = group.workMs + group.breakMs;
+  const norm = getNormForDate(group.date);
+  const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
+  const balanceMs = totalMs - normMs;
+  const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
 
-    const statsDiv = document.createElement('div');
-    statsDiv.className = 'day-stats';
-    statsDiv.innerHTML = `
-      <span class="work-text">Р: ${formatDuration(group.workMs)}</span>
-      <span class="break-text">П: ${formatDuration(group.breakMs)}</span>
-      <span class="total-text">Всего: ${formatDuration(totalMs)}</span>
-      <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
-    `;
+  const statsDiv = document.createElement('div');
+  statsDiv.className = 'day-stats';
+  statsDiv.innerHTML = `
+    <span class="work-text">Р: ${formatDuration(group.workMs)}</span>
+    <span class="break-text">П: ${formatDuration(group.breakMs)}</span>
+    <span class="total-text">Всего: ${formatDuration(totalMs)}</span>
+    <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
+  `;
 
-    const baseMs = normMs > 0 ? Math.max(normMs, totalMs) : Math.max(1, totalMs);
-    const dayWorkPct = totalMs > 0 ? (group.workMs / baseMs) * 100 : 0;
-    const dayBreakPct = totalMs > 0 ? (group.breakMs / baseMs) * 100 : 0;
+  const baseMs = normMs > 0 ? Math.max(normMs, totalMs) : Math.max(1, totalMs);
+  const dayWorkPct = totalMs > 0 ? (group.workMs / baseMs) * 100 : 0;
+  const dayBreakPct = totalMs > 0 ? (group.breakMs / baseMs) * 100 : 0;
 
-    const progressTrack = document.createElement('div');
-    progressTrack.className = 'progress-track compact';
-    progressTrack.innerHTML = `
-      <div class="progress-work" style="width: ${dayWorkPct.toFixed(1)}%"></div>
-      <div class="progress-break" style="width: ${dayBreakPct.toFixed(1)}%"></div>
-    `;
+  const progressTrack = document.createElement('div');
+  progressTrack.className = 'progress-track compact';
+  progressTrack.innerHTML = `
+    <div class="progress-work" style="width: ${dayWorkPct.toFixed(1)}%"></div>
+    <div class="progress-break" style="width: ${dayBreakPct.toFixed(1)}%"></div>
+  `;
 
-    if (group.key === todayKey) {
-      liveDayHeaderStatsEl = statsDiv;
-      liveDayWorkBarEl = progressTrack.querySelector('.progress-work');
-      liveDayBreakBarEl = progressTrack.querySelector('.progress-break');
+  if (group.key === todayKey) {
+    liveDayHeaderStatsEl = statsDiv;
+    liveDayWorkBarEl = progressTrack.querySelector('.progress-work');
+    liveDayBreakBarEl = progressTrack.querySelector('.progress-break');
+  }
+
+  header.appendChild(titleRow);
+  header.appendChild(statsDiv);
+  header.appendChild(progressTrack);
+  card.appendChild(header);
+
+  const list = document.createElement('ul');
+  list.className = 'history-list';
+
+  group.items.forEach(s => {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+
+    const start = new Date(s.start_time);
+    const end = s.end_time ? new Date(s.end_time) : new Date();
+    const duration = formatDuration(end - start);
+    const typeIcon = s.session_type === 'WORK' ? '/static/icons/work.svg' : '/static/icons/break.svg';
+    const typeText = s.session_type === 'WORK' ? 'Работа' : 'Перерыв';
+    const startStr = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const endStr = s.end_time ? end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'сейчас';
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+    info.innerHTML = `<span class="type-row"><img src="${typeIcon}" class="icon" alt="">${typeText}</span><span class="item-time">${startStr} — ${endStr}</span>`;
+
+    const right = document.createElement('div');
+    right.className = 'item-right';
+
+    const durEl = document.createElement('strong');
+    durEl.textContent = duration;
+    if (!s.end_time) {
+      liveSessionDurationEl = durEl;
     }
+    right.appendChild(durEl);
 
-    header.appendChild(titleRow);
-    header.appendChild(statsDiv);
-    header.appendChild(progressTrack);
-    card.appendChild(header);
+    const editBtn = document.createElement('button');
+    editBtn.className = 'icon-btn';
+    editBtn.innerHTML = '<img src="/static/icons/edit.svg" class="icon" alt="">';
+    editBtn.title = 'Редактировать';
+    editBtn.addEventListener('click', () => openEditModal(s));
+    right.appendChild(editBtn);
 
-    const list = document.createElement('ul');
-    list.className = 'history-list';
+    const delBtn = document.createElement('button');
+    delBtn.className = 'icon-btn del';
+    delBtn.innerHTML = '<img src="/static/icons/trash.svg" class="icon" alt="">';
+    delBtn.title = 'Удалить';
+    delBtn.addEventListener('click', () => deleteSession(s.id));
+    right.appendChild(delBtn);
 
-    group.items.forEach(s => {
-      const li = document.createElement('li');
-      li.className = 'history-item';
-
-      const start = new Date(s.start_time);
-      const end = s.end_time ? new Date(s.end_time) : new Date();
-      const duration = formatDuration(end - start);
-      const typeIcon = s.session_type === 'WORK' ? '/static/icons/work.svg' : '/static/icons/break.svg';
-      const typeText = s.session_type === 'WORK' ? 'Работа' : 'Перерыв';
-      const startStr = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const endStr = s.end_time ? end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'сейчас';
-
-      const info = document.createElement('div');
-      info.className = 'item-info';
-      info.innerHTML = `<span class="type-row"><img src="${typeIcon}" class="icon" alt="">${typeText}</span><span class="item-time">${startStr} — ${endStr}</span>`;
-
-      const right = document.createElement('div');
-      right.className = 'item-right';
-
-      const durEl = document.createElement('strong');
-      durEl.textContent = duration;
-      if (!s.end_time) {
-        liveSessionDurationEl = durEl;
-      }
-      right.appendChild(durEl);
-
-      const editBtn = document.createElement('button');
-      editBtn.className = 'icon-btn';
-      editBtn.innerHTML = '<img src="/static/icons/edit.svg" class="icon" alt="">';
-      editBtn.title = 'Редактировать';
-      editBtn.addEventListener('click', () => openEditModal(s));
-      right.appendChild(editBtn);
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'icon-btn del';
-      delBtn.innerHTML = '<img src="/static/icons/trash.svg" class="icon" alt="">';
-      delBtn.title = 'Удалить';
-      delBtn.addEventListener('click', () => deleteSession(s.id));
-      right.appendChild(delBtn);
-
-      li.appendChild(info);
-      li.appendChild(right);
-      list.appendChild(li);
-    });
-
-    card.appendChild(list);
-    historyContainer.appendChild(card);
+    li.appendChild(info);
+    li.appendChild(right);
+    list.appendChild(li);
   });
+
+  card.appendChild(list);
+  return card;
+}
+
+function setupHistoryObserver() {
+  if (historyObserver) {
+    historyObserver.disconnect();
+    historyObserver = null;
+  }
+  if (!historySentinel || historySentinel.classList.contains('hidden')) return;
+  if (typeof IntersectionObserver === 'undefined') return;
+
+  historyObserver = new IntersectionObserver(
+    entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        loadMoreHistoryDays();
+      }
+    },
+    { rootMargin: '160px 0px' }
+  );
+  historyObserver.observe(historySentinel);
+}
+
+function renderHistorySlice(allGroups) {
+  historyContainer.innerHTML = '';
+  liveSessionDurationEl = null;
+  liveDayHeaderStatsEl = null;
+  liveDayWorkBarEl = null;
+  liveDayBreakBarEl = null;
+
+  const todayKey = getDateKey(new Date());
+  const slice = allGroups.slice(0, visibleDaysLimit);
+  slice.forEach(group => {
+    historyContainer.appendChild(createDayCardElement(group, todayKey));
+  });
+
+  const hasMore = visibleDaysLimit < allGroups.length;
+  if (historySentinel) {
+    historySentinel.classList.toggle('hidden', !hasMore);
+  }
+  setupHistoryObserver();
+}
+
+function loadMoreHistoryDays() {
+  const allGroups = buildDayGroups(cachedSessions);
+  if (visibleDaysLimit >= allGroups.length) return;
+  visibleDaysLimit = Math.min(allGroups.length, visibleDaysLimit + HISTORY_DAYS_PAGE_SIZE);
+  renderHistorySlice(allGroups);
+}
+
+async function loadHistory(resetPagination = true) {
+  const sessions = await apiRequest('/timer/history');
+  if (!sessions) return;
+  cachedSessions = sessions;
+  renderStats(cachedSessions);
+  if (resetPagination) {
+    visibleDaysLimit = HISTORY_DAYS_PAGE_SIZE;
+  }
+  renderHistorySlice(buildDayGroups(cachedSessions));
 }
 
 function switchTab(tab) {
@@ -891,7 +942,7 @@ async function refreshAll() {
   if (!token) return;
   setUIState(statusData ? statusData.active_session : null);
   await loadSummary();
-  await loadHistory();
+  await loadHistory(true);
 }
 
 function startPeriodicSync() {
@@ -909,7 +960,7 @@ function startPeriodicSync() {
       if (serverType !== activeType || serverStartMs !== localStartMs) {
         setUIState(serverSession);
         await loadSummary();
-        await loadHistory();
+        await loadHistory(false);
       } else if (activeType) {
         await loadSummary();
       }
@@ -966,6 +1017,10 @@ window.addEventListener('focus', () => {
     refreshAll().catch(() => {});
   }
 });
+
+if (loadMoreHistoryBtn) {
+  loadMoreHistoryBtn.addEventListener('click', loadMoreHistoryDays);
+}
 
 tabTimerBtn.addEventListener('click', () => switchTab('timer'));
 tabStatsBtn.addEventListener('click', () => switchTab('stats'));

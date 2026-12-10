@@ -580,6 +580,12 @@ button .icon {
   background-color: rgba(239, 68, 68, 0.15);
 }
 
+.history-sentinel {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 16px;
+}
+
 .modal {
   position: fixed;
   inset: 0;
