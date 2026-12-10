@@ -1,5 +1,6 @@
 let token = localStorage.getItem('token');
 let timerInterval = null;
+let syncInterval = null;
 let activeStartTime = null;
 let activeType = null;
 let baseWorkSeconds = 0;
@@ -8,6 +9,7 @@ let todayStartTime = null;
 let editingSessionId = null;
 let editingNormDateStr = null;
 let cachedSessions = [];
+let isTimerActionInFlight = false;
 
 let liveSessionDurationEl = null;
 let liveDayHeaderStatsEl = null;
@@ -73,7 +75,7 @@ async function apiRequest(url, method = 'GET', body = null, retries = 1) {
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
-  const options = { method, headers };
+  const options = { method, headers, cache: 'no-store' };
   if (body) {
     options.body = JSON.stringify(body);
   }
@@ -252,30 +254,53 @@ function updateTimerTick() {
     renderSummary(0);
     return;
   }
-  const diff = Date.now() - activeStartTime.getTime();
+  const diff = Math.max(0, Date.now() - activeStartTime.getTime());
   timerDisplay.textContent = formatDuration(diff);
   if (liveSessionDurationEl) {
     liveSessionDurationEl.textContent = formatDuration(diff);
   }
-  renderSummary(Math.max(0, Math.floor(diff / 1000)));
+  renderSummary(Math.floor(diff / 1000));
 }
 
-function setUIState(session) {
-  clearInterval(timerInterval);
+function applyActionButtonsState() {
   workBtn.disabled = false;
   breakBtn.disabled = false;
   stopBtn.disabled = false;
   workBtn.classList.remove('btn-expanded');
   breakBtn.classList.remove('btn-expanded');
 
+  if (isTimerActionInFlight) {
+    workBtn.disabled = true;
+    breakBtn.disabled = true;
+    stopBtn.disabled = true;
+    return;
+  }
+
+  if (!activeType) {
+    stopBtn.disabled = true;
+    return;
+  }
+
+  if (activeType === 'WORK') {
+    workBtn.disabled = true;
+    breakBtn.classList.add('btn-expanded');
+  } else if (activeType === 'BREAK') {
+    breakBtn.disabled = true;
+    workBtn.classList.add('btn-expanded');
+  }
+}
+
+function setUIState(session) {
+  clearInterval(timerInterval);
+
   if (!session) {
     activeStartTime = null;
     activeType = null;
-    stopBtn.disabled = true;
     statusBadge.textContent = 'Не активно';
     statusBadge.className = 'badge idle';
     timerDisplay.textContent = '00:00:00';
     timerDisplay.classList.remove('overtime');
+    applyActionButtonsState();
     renderSummary(0);
     return;
   }
@@ -284,14 +309,7 @@ function setUIState(session) {
   activeType = session.session_type;
   statusBadge.textContent = session.session_type === 'WORK' ? 'Работа' : 'Перерыв';
   statusBadge.className = `badge ${session.session_type}`;
-
-  if (session.session_type === 'WORK') {
-    workBtn.disabled = true;
-    breakBtn.classList.add('btn-expanded');
-  } else if (session.session_type === 'BREAK') {
-    breakBtn.disabled = true;
-    workBtn.classList.add('btn-expanded');
-  }
+  applyActionButtonsState();
 
   updateTimerTick();
   timerInterval = setInterval(updateTimerTick, 1000);
@@ -401,6 +419,7 @@ function logout() {
   token = null;
   localStorage.removeItem('token');
   clearInterval(timerInterval);
+  clearInterval(syncInterval);
   authSection.classList.remove('hidden');
   appSection.classList.add('hidden');
 }
@@ -602,6 +621,7 @@ function renderStats(sessions) {
     weeklyChart.appendChild(col);
   });
 }
+
 async function loadHistory() {
   const sessions = await apiRequest('/timer/history');
   if (!sessions) return;
@@ -762,11 +782,38 @@ function switchTab(tab) {
 }
 
 async function refreshAll() {
+  if (!token) return;
   await loadSettingsData();
   const statusData = await apiRequest('/timer/status');
+  if (!token) return;
   setUIState(statusData ? statusData.active_session : null);
   await loadSummary();
   await loadHistory();
+}
+
+function startPeriodicSync() {
+  clearInterval(syncInterval);
+  syncInterval = setInterval(async () => {
+    if (!token || document.hidden || isTimerActionInFlight) return;
+    try {
+      const statusData = await apiRequest('/timer/status');
+      if (!token) return;
+      const serverSession = statusData ? statusData.active_session : null;
+      const serverStartMs = serverSession ? new Date(serverSession.start_time).getTime() : null;
+      const localStartMs = activeStartTime ? activeStartTime.getTime() : null;
+      const serverType = serverSession ? serverSession.session_type : null;
+
+      if (serverType !== activeType || serverStartMs !== localStartMs) {
+        setUIState(serverSession);
+        await loadSummary();
+        await loadHistory();
+      } else if (activeType) {
+        await loadSummary();
+      }
+    } catch (err) {
+      // временная сетевая ошибка при фоновой сверке
+    }
+  }, 30000);
 }
 
 async function initApp() {
@@ -783,10 +830,39 @@ async function initApp() {
     userDisplay.className = 'user-badge';
     userDisplay.innerHTML = `<img src="/static/icons/user.svg" class="icon" alt=""><span>${payload.username}</span>`;
     await refreshAll();
+    startPeriodicSync();
   } catch (err) {
     logout();
   }
 }
+
+async function runTimerAction(requestFn) {
+  if (isTimerActionInFlight) return;
+  isTimerActionInFlight = true;
+  applyActionButtonsState();
+  try {
+    await requestFn();
+    await refreshAll();
+  } catch (err) {
+    await refreshAll();
+    alert(err.message);
+  } finally {
+    isTimerActionInFlight = false;
+    applyActionButtonsState();
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && token && !isTimerActionInFlight) {
+    refreshAll().catch(() => {});
+  }
+});
+
+window.addEventListener('focus', () => {
+  if (token && !isTimerActionInFlight) {
+    refreshAll().catch(() => {});
+  }
+});
 
 tabTimerBtn.addEventListener('click', () => switchTab('timer'));
 tabStatsBtn.addEventListener('click', () => switchTab('stats'));
@@ -797,26 +873,9 @@ document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('add-record-btn').addEventListener('click', openAddModal);
 document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
 
-workBtn.addEventListener('click', async () => {
-  const session = await apiRequest('/timer/work', 'POST');
-  setUIState(session);
-  await loadSummary();
-  await loadHistory();
-});
-
-breakBtn.addEventListener('click', async () => {
-  const session = await apiRequest('/timer/break', 'POST');
-  setUIState(session);
-  await loadSummary();
-  await loadHistory();
-});
-
-stopBtn.addEventListener('click', async () => {
-  await apiRequest('/timer/stop', 'POST');
-  setUIState(null);
-  await loadSummary();
-  await loadHistory();
-});
+workBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/work', 'POST')));
+breakBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/break', 'POST')));
+stopBtn.addEventListener('click', () => runTimerAction(() => apiRequest('/timer/stop', 'POST')));
 
 document.getElementById('cancel-edit-btn').addEventListener('click', () => {
   editModal.classList.add('hidden');
