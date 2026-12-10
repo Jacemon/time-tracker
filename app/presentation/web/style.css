@@ -558,6 +558,16 @@ button .icon {
   height: 18px;
 }
 
+.btn-work .icon,
+.btn-break .icon {
+  filter: brightness(0) saturate(100%) opacity(0.85);
+}
+
+.btn-stop .icon,
+.primary .icon {
+  filter: brightness(0) invert(1);
+}
+
 .item-time {
   font-size: 0.78rem;
   color: #94a3b8;

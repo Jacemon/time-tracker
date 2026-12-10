@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=5">
+  <link rel="manifest" href="/static/manifest.json?v=7">
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
-  <link rel="stylesheet" href="/static/style.css?v=5">
+  <link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body>
   <div class="container">
@@ -91,7 +91,7 @@
 
         <div class="section-header">
           <h2>История сессий</h2>
-          <button id="add-record-btn" class="primary small-btn">+ Запись</button>
+          <button id="add-record-btn" class="primary small-btn"><img src="/static/icons/plus.svg" class="icon" alt=""><span>Запись</span></button>
         </div>
         <div id="history-container"></div>
         <div id="history-sentinel" class="history-sentinel hidden">
@@ -235,7 +235,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=7"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
