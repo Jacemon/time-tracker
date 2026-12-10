@@ -507,9 +507,11 @@ function renderStats(sessions) {
   for (let i = 0; i < 7; i++) {
     const d = new Date(mondayStart);
     d.setDate(mondayStart.getDate() + i);
+    const inCurrentMonth = d >= monthStart && d < nextMonthStart;
     daysMap.set(getDateKey(d), {
       date: d,
       label: dayNames.at(i),
+      inCurrentMonth,
       workMs: 0,
       breakMs: 0
     });
@@ -536,7 +538,7 @@ function renderStats(sessions) {
       }
     }
 
-    if (start >= mondayStart && start < sundayEnd) {
+    if (start >= mondayStart && start < sundayEnd && start >= monthStart && start < nextMonthStart) {
       if (s.session_type === 'WORK') {
         weekWorkMs += diff;
       } else {
@@ -562,6 +564,7 @@ function renderStats(sessions) {
 
   let weekBalanceMs = 0;
   daysMap.forEach(item => {
+    if (!item.inCurrentMonth) return;
     const actualMs = item.workMs + item.breakMs;
     if (actualMs > 0) {
       const norm = getNormForDate(item.date);
