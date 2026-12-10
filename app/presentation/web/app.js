@@ -274,8 +274,8 @@ function renderSummary(elapsedSeconds = 0) {
   const isWorkOver = workLimitSec > 0 && currentWork > workLimitSec;
   const isBreakOver = breakLimitSec > 0 && currentBreak > breakLimitSec;
 
-  todayWorkDisplay.classList.toggle('overtime-text', isWorkOver);
-  todayBreakDisplay.classList.toggle('overtime-text', isBreakOver);
+  todayWorkDisplay.className = `work-text${isWorkOver ? ' overtime-text' : ''}`;
+  todayBreakDisplay.className = `break-text${isBreakOver ? ' overtime-text' : ''}`;
 
   if (activeType === 'WORK' && isWorkOver) {
     timerDisplay.classList.add('overtime');
@@ -669,6 +669,8 @@ function renderStats(sessions) {
   });
 
   let weekBalanceMs = 0;
+  let weekWorkNormMs = 0;
+  let weekBreakNormMs = 0;
   daysMap.forEach(item => {
     if (!item.inCurrentMonth) return;
     const actualMs = item.workMs + item.breakMs;
@@ -676,25 +678,40 @@ function renderStats(sessions) {
       const norm = getNormForDate(item.date);
       const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
       weekBalanceMs += (actualMs - normMs);
+      weekWorkNormMs += norm.work_minutes * 60000;
+      weekBreakNormMs += norm.break_minutes * 60000;
     }
   });
 
   let monthBalanceMs = 0;
+  let monthWorkNormMs = 0;
+  let monthBreakNormMs = 0;
   monthActiveDaysMap.forEach(item => {
     const norm = getNormForDate(item.date);
     const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
     monthBalanceMs += (item.totalMs - normMs);
+    monthWorkNormMs += norm.work_minutes * 60000;
+    monthBreakNormMs += norm.break_minutes * 60000;
   });
 
-  document.getElementById('stat-week-work').textContent = formatDuration(weekWorkMs);
-  document.getElementById('stat-week-break').textContent = formatDuration(weekBreakMs);
+  const statWeekWorkEl = document.getElementById('stat-week-work');
+  const statWeekBreakEl = document.getElementById('stat-week-break');
+  statWeekWorkEl.textContent = formatDuration(weekWorkMs);
+  statWeekBreakEl.textContent = formatDuration(weekBreakMs);
+  statWeekWorkEl.className = `work-text${weekWorkNormMs > 0 && weekWorkMs > weekWorkNormMs ? ' overtime-text' : ''}`;
+  statWeekBreakEl.className = `break-text${weekBreakNormMs > 0 && weekBreakMs > weekBreakNormMs ? ' overtime-text' : ''}`;
 
   const weekBalEl = document.getElementById('stat-week-balance');
   weekBalEl.textContent = formatSignedDuration(weekBalanceMs);
   weekBalEl.className = `summary-value ${weekBalanceMs >= 0 ? 'balance-pos' : 'balance-neg'}`;
 
-  document.getElementById('stat-month-work').textContent = formatDuration(monthWorkMs);
-  document.getElementById('stat-month-break').textContent = formatDuration(monthBreakMs);
+  const statMonthWorkEl = document.getElementById('stat-month-work');
+  const statMonthBreakEl = document.getElementById('stat-month-break');
+  statMonthWorkEl.textContent = formatDuration(monthWorkMs);
+  statMonthBreakEl.textContent = formatDuration(monthBreakMs);
+  statMonthWorkEl.className = `work-text${monthWorkNormMs > 0 && monthWorkMs > monthWorkNormMs ? ' overtime-text' : ''}`;
+  statMonthBreakEl.className = `break-text${monthBreakNormMs > 0 && monthBreakMs > monthBreakNormMs ? ' overtime-text' : ''}`;
+
   document.getElementById('stat-month-total').textContent = formatDuration(monthWorkMs + monthBreakMs);
 
   const monthBalEl = document.getElementById('stat-month-balance');

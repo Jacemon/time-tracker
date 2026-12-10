@@ -505,11 +505,16 @@ button:disabled {
 }
 
 .work-text {
-  color: #4ade80;
+  color: #4ade80 !important;
 }
 
 .break-text {
-  color: #fbbf24;
+  color: #fbbf24 !important;
+}
+
+.work-text.overtime-text,
+.break-text.overtime-text {
+  color: #f87171 !important;
 }
 
 .total-text {
