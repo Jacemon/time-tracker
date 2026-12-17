@@ -37,3 +37,13 @@ class DailyNorm:
   date_str: str
   work_minutes: int
   break_minutes: int
+
+@dataclass
+class PushSubscription:
+  id: Optional[int]
+  user_id: int
+  endpoint: str
+  p256dh: str
+  auth: str
+  user_agent: Optional[str] = None
+  created_at: Optional[datetime] = None

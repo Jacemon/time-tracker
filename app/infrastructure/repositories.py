@@ -1,9 +1,9 @@
 from typing import List, Optional
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.domain.entities import DailyNorm, TimeSession, User, UserSettings
-from app.domain.repositories import ISessionRepository, ISettingsRepository, IUserRepository
-from app.infrastructure.models import DailyNormModel, TimeSessionModel, UserModel, UserSettingsModel
+from app.domain.entities import DailyNorm, TimeSession, User, UserSettings, PushSubscription
+from app.domain.repositories import ISessionRepository, ISettingsRepository, IUserRepository, IPushSubscriptionRepository
+from app.infrastructure.models import DailyNormModel, TimeSessionModel, UserModel, UserSettingsModel, PushSubscriptionModel
 
 class PostgresUserRepository(IUserRepository):
   def __init__(self, db: AsyncSession):
@@ -226,3 +226,64 @@ class PostgresSettingsRepository(ISettingsRepository):
       work_minutes=model.work_minutes,
       break_minutes=model.break_minutes
     )
+
+class PostgresPushSubscriptionRepository(IPushSubscriptionRepository):
+  def __init__(self, db: AsyncSession):
+    self.db = db
+
+  @staticmethod
+  def _to_entity(model: PushSubscriptionModel) -> PushSubscription:
+    return PushSubscription(
+      id=model.id,
+      user_id=model.user_id,
+      endpoint=model.endpoint,
+      p256dh=model.p256dh,
+      auth=model.auth,
+      user_agent=model.user_agent,
+      created_at=model.created_at
+    )
+
+  async def upsert(self, subscription: PushSubscription) -> PushSubscription:
+    result = await self.db.execute(
+      select(PushSubscriptionModel).where(PushSubscriptionModel.endpoint == subscription.endpoint)
+    )
+    model = result.scalar_one_or_none()
+    if model is None:
+      model = PushSubscriptionModel(
+        user_id=subscription.user_id,
+        endpoint=subscription.endpoint,
+        p256dh=subscription.p256dh,
+        auth=subscription.auth,
+        user_agent=subscription.user_agent
+      )
+      self.db.add(model)
+    else:
+      model.user_id = subscription.user_id
+      model.p256dh = subscription.p256dh
+      model.auth = subscription.auth
+      if subscription.user_agent is not None:
+        model.user_agent = subscription.user_agent
+    await self.db.commit()
+    await self.db.refresh(model)
+    return self._to_entity(model)
+
+  async def delete_by_endpoint(self, user_id: int, endpoint: str) -> None:
+    await self.db.execute(
+      delete(PushSubscriptionModel).where(
+        PushSubscriptionModel.user_id == user_id,
+        PushSubscriptionModel.endpoint == endpoint
+      )
+    )
+    await self.db.commit()
+
+  async def delete_by_id(self, subscription_id: int) -> None:
+    await self.db.execute(
+      delete(PushSubscriptionModel).where(PushSubscriptionModel.id == subscription_id)
+    )
+    await self.db.commit()
+
+  async def get_by_user(self, user_id: int) -> List[PushSubscription]:
+    result = await self.db.execute(
+      select(PushSubscriptionModel).where(PushSubscriptionModel.user_id == user_id)
+    )
+    return [self._to_entity(m) for m in result.scalars().all()]

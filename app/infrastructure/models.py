@@ -39,3 +39,18 @@ class DailyNormModel(Base):
   date_str: Mapped[str] = mapped_column(String(10), nullable=False)
   work_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
   break_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+
+class PushSubscriptionModel(Base):
+  __tablename__ = "push_subscriptions"
+
+  id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+  user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+  endpoint: Mapped[str] = mapped_column(String(1024), unique=True, nullable=False)
+  p256dh: Mapped[str] = mapped_column(String(255), nullable=False)
+  auth: Mapped[str] = mapped_column(String(255), nullable=False)
+  user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
+  created_at: Mapped[datetime] = mapped_column(
+    DateTime(timezone=True),
+    default=lambda: datetime.now(timezone.utc),
+    nullable=False
+  )

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional
-from app.domain.entities import DailyNorm, TimeSession, User, UserSettings
+from app.domain.entities import DailyNorm, TimeSession, User, UserSettings, PushSubscription
 
 class IUserRepository(ABC):
   @abstractmethod
@@ -55,4 +55,21 @@ class ISettingsRepository(ABC):
 
   @abstractmethod
   async def save_daily_norm(self, norm: DailyNorm) -> DailyNorm:
+    pass
+
+class IPushSubscriptionRepository(ABC):
+  @abstractmethod
+  async def upsert(self, subscription: PushSubscription) -> PushSubscription:
+    pass
+
+  @abstractmethod
+  async def delete_by_endpoint(self, user_id: int, endpoint: str) -> None:
+    pass
+
+  @abstractmethod
+  async def delete_by_id(self, subscription_id: int) -> None:
+    pass
+
+  @abstractmethod
+  async def get_by_user(self, user_id: int) -> List[PushSubscription]:
     pass
