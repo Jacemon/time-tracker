@@ -1,12 +1,35 @@
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from app.infrastructure.database import Base, engine
+from app.application.push_service import PushService
+from app.infrastructure.database import Base, async_session_maker, engine
 from app.infrastructure import models
+from app.infrastructure.repositories import (
+  PostgresPushSubscriptionRepository,
+  PostgresSessionRepository,
+  PostgresSettingsRepository,
+)
 from app.presentation.api.routers import auth_router, settings_router, timer_router
 from app.presentation.api.push_router import push_router
+
+
+async def _push_norm_worker():
+  while True:
+    try:
+      async with async_session_maker() as db:
+        service = PushService(
+          subscription_repo=PostgresPushSubscriptionRepository(db),
+          session_repo=PostgresSessionRepository(db),
+          settings_repo=PostgresSettingsRepository(db),
+        )
+        await service.notify_completed_norms()
+    except Exception:
+      pass
+    await asyncio.sleep(60)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -19,7 +42,17 @@ async def lifespan(app: FastAPI):
       await conn.execute(text(
         "ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS timezone_auto BOOLEAN NOT NULL DEFAULT TRUE"
       ))
-  yield
+
+  worker_task = asyncio.create_task(_push_norm_worker())
+  try:
+    yield
+  finally:
+    worker_task.cancel()
+    try:
+      await worker_task
+    except asyncio.CancelledError:
+      pass
+
 
 app = FastAPI(title="Time Tracker API", lifespan=lifespan)
 
