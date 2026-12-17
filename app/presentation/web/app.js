@@ -187,9 +187,56 @@ function parseJwt(token) {
 
 function requestNotificationPermissionIfNeeded() {
   if (typeof Notification === 'undefined') return;
-  if (Notification.permission === 'default') {
-    Notification.requestPermission().catch(() => {});
+  if (Notification.permission === 'granted') {
+    subscribeToWebPush().catch(() => {});
+    return;
   }
+  if (Notification.permission === 'default') {
+    Notification.requestPermission()
+      .then((permission) => {
+        if (permission === 'granted') {
+          subscribeToWebPush().catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
+}
+
+async function subscribeToWebPush() {
+  if (!token) return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+  const keyData = await apiRequest('/push/vapid-public-key');
+  if (!keyData || !keyData.public_key) return;
+
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(keyData.public_key)
+    });
+  }
+
+  const subJson = subscription.toJSON();
+  if (!subJson.endpoint || !subJson.keys || !subJson.keys.p256dh || !subJson.keys.auth) return;
+
+  await apiRequest('/push/subscribe', 'POST', {
+    endpoint: subJson.endpoint,
+    keys: {
+      p256dh: subJson.keys.p256dh,
+      auth: subJson.keys.auth
+    }
+  });
 }
 
 async function showNormCompletedNotification(totalSec) {
@@ -1001,6 +1048,9 @@ async function initApp() {
     userDisplay.className = 'user-badge';
     userDisplay.innerHTML = `<img src="/static/icons/user.svg" class="icon" alt=""><span>${payload.username}</span>`;
     await refreshAll();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToWebPush().catch(() => {});
+    }
     startPeriodicSync();
   } catch (err) {
     logout();
