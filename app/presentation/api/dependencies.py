@@ -6,7 +6,13 @@ from app.application.auth_service import ALGORITHM, AuthService, SECRET_KEY
 from app.application.settings_service import SettingsService
 from app.application.timer_service import TimerService
 from app.infrastructure.database import get_db
-from app.infrastructure.repositories import PostgresSessionRepository, PostgresSettingsRepository, PostgresUserRepository
+from app.application.push_service import PushService
+from app.infrastructure.repositories import (
+  PostgresPushSubscriptionRepository,
+  PostgresSessionRepository,
+  PostgresSettingsRepository,
+  PostgresUserRepository,
+)
 
 security = HTTPBearer()
 
@@ -40,3 +46,7 @@ async def get_current_user_id(
       status_code=status.HTTP_401_UNAUTHORIZED,
       detail="Invalid or expired token"
     )
+
+def get_push_service(db: AsyncSession = Depends(get_db)) -> PushService:
+  sub_repo = PostgresPushSubscriptionRepository(db)
+  return PushService(sub_repo)

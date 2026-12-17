@@ -60,3 +60,17 @@ class DailyNormRequest(BaseModel):
   date_str: str
   work_minutes: int
   break_minutes: int
+
+class VapidPublicKeyResponse(BaseModel):
+  public_key: str
+
+class PushKeysPayload(BaseModel):
+  p256dh: str
+  auth: str
+
+class PushSubscribeRequest(BaseModel):
+  endpoint: str
+  keys: PushKeysPayload
+
+class PushUnsubscribeRequest(BaseModel):
+  endpoint: str
