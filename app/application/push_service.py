@@ -128,6 +128,7 @@ class PushService:
 
   async def notify_completed_norms(
     self,
+    user_ids: Optional[List[int]] = None,
     session_repo: Optional[ISessionRepository] = None,
     settings_repo: Optional[ISettingsRepository] = None,
   ) -> int:
@@ -136,16 +137,20 @@ class PushService:
     if s_repo is None or st_repo is None:
       return 0
 
-    active_user_ids = await s_repo.get_user_ids_with_active_session()
-    if not active_user_ids:
+    target_user_ids = user_ids if user_ids is not None else await s_repo.get_active_user_ids()
+    if not target_user_ids:
       return 0
 
     now_utc = datetime.now(timezone.utc)
     sent_count = 0
     today_suffixes: set[str] = set()
 
-    for uid in active_user_ids:
-      settings = await st_repo.get_or_create_settings(uid)
+    for uid in target_user_ids:
+      active_sessions = await s_repo.get_active_sessions(uid)
+      if not active_sessions:
+        continue
+
+      settings = await st_repo.get_settings(uid)
       try:
         tz = ZoneInfo(settings.timezone or "UTC")
       except Exception:
@@ -163,7 +168,8 @@ class PushService:
       day_start_utc = day_start_local.astimezone(timezone.utc)
       day_end_utc = now_utc
 
-      norm = await st_repo.get_daily_norm(uid, local_date_str)
+      norms = await st_repo.get_daily_norms(uid)
+      norm = next((n for n in norms if n.date_str == local_date_str), None)
       if norm is not None:
         work_min, break_min = norm.work_minutes, norm.break_minutes
       else:
@@ -179,7 +185,7 @@ class PushService:
       if total_norm_sec <= 0:
         continue
 
-      sessions = await s_repo.get_sessions_in_range(uid, day_start_utc, day_end_utc)
+      sessions = await s_repo.get_user_sessions(uid)
       total_sec = 0
       for sess in sessions:
         s_start = max(sess.start_time, day_start_utc)

@@ -137,6 +137,11 @@ class PostgresSessionRepository(ISessionRepository):
       for m in models
     ]
 
+  async def get_active_user_ids(self) -> List[int]:
+    query = select(TimeSessionModel.user_id).where(TimeSessionModel.end_time.is_(None)).distinct()
+    result = await self.db.execute(query)
+    return list(result.scalars().all())
+
 class PostgresSettingsRepository(ISettingsRepository):
   def __init__(self, db: AsyncSession):
     self.db = db

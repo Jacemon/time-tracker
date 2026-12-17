@@ -20,12 +20,20 @@ async def _push_norm_worker():
   while True:
     try:
       async with async_session_maker() as db:
+        session_repo = PostgresSessionRepository(db)
+        settings_repo = PostgresSettingsRepository(db)
+        subscription_repo = PostgresPushSubscriptionRepository(db)
         service = PushService(
-          subscription_repo=PostgresPushSubscriptionRepository(db),
-          session_repo=PostgresSessionRepository(db),
-          settings_repo=PostgresSettingsRepository(db),
+          subscription_repo=subscription_repo,
+          session_repo=session_repo,
+          settings_repo=settings_repo,
         )
-        await service.notify_completed_norms()
+        user_ids = await session_repo.get_active_user_ids()
+        await service.notify_completed_norms(
+          user_ids=user_ids,
+          session_repo=session_repo,
+          settings_repo=settings_repo,
+        )
     except Exception:
       pass
     await asyncio.sleep(60)

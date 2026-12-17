@@ -40,6 +40,10 @@ class ISessionRepository(ABC):
   async def get_user_sessions(self, user_id: int) -> List[TimeSession]:
     pass
 
+  @abstractmethod
+  async def get_active_user_ids(self) -> List[int]:
+    pass
+
 class ISettingsRepository(ABC):
   @abstractmethod
   async def get_settings(self, user_id: int) -> UserSettings:

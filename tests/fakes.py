@@ -1,7 +1,19 @@
 from copy import deepcopy
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
-from app.domain.entities import DailyNorm, TimeSession, User, UserSettings
-from app.domain.repositories import ISessionRepository, ISettingsRepository, IUserRepository
+from app.domain.entities import (
+  DailyNorm,
+  PushSubscription,
+  TimeSession,
+  User,
+  UserSettings,
+)
+from app.domain.repositories import (
+  IPushSubscriptionRepository,
+  ISessionRepository,
+  ISettingsRepository,
+  IUserRepository,
+)
 
 
 class FakeUserRepository(IUserRepository):
@@ -79,6 +91,9 @@ class FakeSessionRepository(ISessionRepository):
     items.sort(key=lambda s: s.start_time, reverse=True)
     return items
 
+  async def get_active_user_ids(self) -> List[int]:
+    return sorted({s.user_id for s in self._sessions.values() if s.end_time is None})
+
 
 class FakeSettingsRepository(ISettingsRepository):
   def __init__(
@@ -128,3 +143,47 @@ class FakeSettingsRepository(ISettingsRepository):
       self._next_norm_id += 1
       self._norms[item.id] = item
     return deepcopy(item)
+
+class FakePushSubscriptionRepository(IPushSubscriptionRepository):
+  def __init__(self, subscriptions: Optional[List[PushSubscription]] = None):
+    self._subs: Dict[int, PushSubscription] = {}
+    self._next_id = 1
+    for s in subscriptions or []:
+      item = deepcopy(s)
+      if item.id is None:
+        item.id = self._next_id
+      self._next_id = max(self._next_id, item.id + 1)
+      if item.created_at is None:
+        item.created_at = datetime.now(timezone.utc)
+      self._subs[item.id] = item
+
+  async def upsert(self, subscription: PushSubscription) -> PushSubscription:
+    for existing_id, existing in self._subs.items():
+      if existing.endpoint == subscription.endpoint:
+        updated = deepcopy(subscription)
+        updated.id = existing_id
+        updated.created_at = existing.created_at
+        self._subs[existing_id] = updated
+        return deepcopy(updated)
+
+    item = deepcopy(subscription)
+    item.id = self._next_id
+    self._next_id += 1
+    if item.created_at is None:
+      item.created_at = datetime.now(timezone.utc)
+    self._subs[item.id] = item
+    return deepcopy(item)
+
+  async def delete_by_endpoint(self, user_id: int, endpoint: str) -> None:
+    to_delete = [
+      sid for sid, s in self._subs.items()
+      if s.user_id == user_id and s.endpoint == endpoint
+    ]
+    for sid in to_delete:
+      self._subs.pop(sid, None)
+
+  async def delete_by_id(self, subscription_id: int) -> None:
+    self._subs.pop(subscription_id, None)
+
+  async def get_by_user(self, user_id: int) -> List[PushSubscription]:
+    return [deepcopy(s) for s in self._subs.values() if s.user_id == user_id]
