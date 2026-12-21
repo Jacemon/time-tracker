@@ -136,3 +136,38 @@ export function populateTimezoneOptions() {
     dom.setTimezoneInput.appendChild(option);
   });
 }
+
+export function renderTimelineTrack(trackEl, sessions, normSec, nowMs = Date.now()) {
+  if (!trackEl) return;
+
+  const sorted = [...sessions].sort(
+    (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+  );
+
+  let totalSec = 0;
+  const items = sorted.map(s => {
+    const startMs = new Date(s.start_time).getTime();
+    const endMs = s.end_time ? new Date(s.end_time).getTime() : nowMs;
+    const sec = Math.max(0, (endMs - startMs) / 1000);
+    totalSec += sec;
+    return { type: s.session_type, sec };
+  });
+
+  const baseSec = normSec > 0 ? Math.max(normSec, totalSec) : Math.max(1, totalSec);
+
+  trackEl.innerHTML = '';
+  if (totalSec <= 0) return;
+
+  const fragment = document.createDocumentFragment();
+  items.forEach(item => {
+    if (item.sec <= 0) return;
+    const pct = (item.sec / baseSec) * 100;
+    const bar = document.createElement('div');
+    bar.className = item.type === 'WORK' ? 'progress-work' : 'progress-break';
+    bar.style.width = `${pct.toFixed(2)}%`;
+    bar.style.flexShrink = '0';
+    fragment.appendChild(bar);
+  });
+
+  trackEl.appendChild(fragment);
+}

@@ -8,7 +8,8 @@ import {
   getJsWeekdayAsPython,
   getNormForDate,
   formatDayHeader,
-  formatWeekRange
+  formatWeekRange,
+  renderTimelineTrack
 } from './utils.js';
 import { openDayNormModal, openEditModal } from './modals.js';
 
@@ -252,21 +253,13 @@ function createDayCardElement(group, todayKey) {
     <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
   `;
 
-  const baseMs = normMs > 0 ? Math.max(normMs, totalMs) : Math.max(1, totalMs);
-  const dayWorkPct = totalMs > 0 ? (group.workMs / baseMs) * 100 : 0;
-  const dayBreakPct = totalMs > 0 ? (group.breakMs / baseMs) * 100 : 0;
-
   const progressTrack = document.createElement('div');
   progressTrack.className = 'progress-track compact';
-  progressTrack.innerHTML = `
-    <div class="progress-work" style="width: ${dayWorkPct.toFixed(1)}%"></div>
-    <div class="progress-break" style="width: ${dayBreakPct.toFixed(1)}%"></div>
-  `;
+  renderTimelineTrack(progressTrack, group.items, normMs / 1000);
 
   if (group.key === todayKey) {
     state.liveDayHeaderStatsEl = statsDiv;
-    state.liveDayWorkBarEl = progressTrack.querySelector('.progress-work');
-    state.liveDayBreakBarEl = progressTrack.querySelector('.progress-break');
+    state.liveDayProgressTrackEl = progressTrack;
   }
 
   header.appendChild(titleRow);
@@ -350,8 +343,7 @@ function renderHistorySlice(allGroups) {
   dom.historyContainer.innerHTML = '';
   state.liveSessionDurationEl = null;
   state.liveDayHeaderStatsEl = null;
-  state.liveDayWorkBarEl = null;
-  state.liveDayBreakBarEl = null;
+  state.liveDayProgressTrackEl = null;
 
   const todayKey = getDateKey(new Date());
   const slice = allGroups.slice(0, state.visibleDaysLimit);

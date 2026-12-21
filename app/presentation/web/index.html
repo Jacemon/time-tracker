@@ -65,10 +65,7 @@
               <strong id="estimated-leave-time" class="leave-value">—</strong>
             </div>
           </div>
-          <div class="progress-track">
-            <div id="today-bar-work" class="progress-work" style="width: 0%"></div>
-            <div id="today-bar-break" class="progress-break" style="width: 0%"></div>
-          </div>
+          <div id="today-progress-track" class="progress-track"></div>
           <div class="summary-grid">
             <div class="stat-box">
               <span class="stat-label">Работа</span>
@@ -235,7 +232,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=10"></script>
+  <script type="module" src="/static/js/main.js?v=11"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

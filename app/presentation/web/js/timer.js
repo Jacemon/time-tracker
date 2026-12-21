@@ -1,6 +1,12 @@
 import { state, dom } from './state.js';
 import { apiRequest } from './api.js';
-import { formatDuration, formatSignedDuration, getNormForDate } from './utils.js';
+import {
+  formatDuration,
+  formatSignedDuration,
+  getDateKey,
+  getNormForDate,
+  renderTimelineTrack
+} from './utils.js';
 import { handleNormNotificationState } from './notifications.js';
 
 export function renderSummary(elapsedSeconds = 0) {
@@ -53,16 +59,18 @@ export function renderSummary(elapsedSeconds = 0) {
     dom.timerDisplay.classList.remove('overtime');
   }
 
-  const baseSec = totalNormSec > 0 ? Math.max(totalNormSec, currentTotal) : Math.max(1, currentTotal);
-  const workPct = currentTotal > 0 ? (currentWork / baseSec) * 100 : 0;
-  const breakPct = currentTotal > 0 ? (currentBreak / baseSec) * 100 : 0;
   const totalPct = totalNormSec > 0
     ? Math.round((currentTotal / totalNormSec) * 100)
     : (currentTotal > 0 ? 100 : 0);
-
-  dom.todayBarWork.style.width = `${workPct.toFixed(1)}%`;
-  dom.todayBarBreak.style.width = `${breakPct.toFixed(1)}%`;
   dom.todayProgressText.textContent = `${totalPct}%`;
+
+  const nowMs = Date.now();
+  const todayKey = getDateKey(nowDate);
+  const todaySessions = state.cachedSessions.filter(
+    s => getDateKey(new Date(s.start_time)) === todayKey
+  );
+
+  renderTimelineTrack(dom.todayProgressTrack, todaySessions, totalNormSec, nowMs);
 
   if (state.liveDayHeaderStatsEl) {
     const balanceMs = (currentTotal - totalNormSec) * 1000;
@@ -75,9 +83,8 @@ export function renderSummary(elapsedSeconds = 0) {
     `;
   }
 
-  if (state.liveDayWorkBarEl && state.liveDayBreakBarEl) {
-    state.liveDayWorkBarEl.style.width = `${workPct.toFixed(1)}%`;
-    state.liveDayBreakBarEl.style.width = `${breakPct.toFixed(1)}%`;
+  if (state.liveDayProgressTrackEl) {
+    renderTimelineTrack(state.liveDayProgressTrackEl, todaySessions, totalNormSec, nowMs);
   }
 }
 
