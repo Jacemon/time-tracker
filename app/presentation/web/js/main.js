@@ -150,6 +150,7 @@ dom.tabStatsBtn.addEventListener('click', () => switchTab('stats'));
 if (dom.prevWeekBtn) {
   dom.prevWeekBtn.addEventListener('click', () => {
     state.weekOffset -= 1;
+    state.selectedSplitMonthKey = null;
     renderStats(state.cachedSessions);
   });
 }
@@ -158,6 +159,7 @@ if (dom.nextWeekBtn) {
   dom.nextWeekBtn.addEventListener('click', () => {
     if (state.weekOffset < 0) {
       state.weekOffset += 1;
+      state.selectedSplitMonthKey = null;
       renderStats(state.cachedSessions);
     }
   });

@@ -538,6 +538,47 @@ button .icon {
   color: var(--text-muted);
 }
 
+.week-month-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: var(--bg-main);
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.split-month-btn {
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.split-month-btn.active {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
+.chart-col.other-month {
+  opacity: 0.35;
+}
+
+.chart-col.month-boundary {
+  position: relative;
+}
+
+.chart-col.month-boundary::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 4px;
+  bottom: 0;
+  border-left: 1px dashed var(--text-muted);
+  opacity: 0.5;
+}
+
 /* ==========================================================================
    7. Session History
    ========================================================================== */

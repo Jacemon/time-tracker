@@ -25,6 +25,19 @@ async function deleteSession(sessionId) {
   await onRefresh();
 }
 
+function getMonthKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
+function formatMonthTitle(year, monthIndex) {
+  const d = new Date(year, monthIndex, 1);
+  const name = d.toLocaleDateString('ru-RU', { month: 'long' });
+  const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
+  return `${capitalized} ${year}`;
+}
+
 export function renderStats(sessions) {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -40,9 +53,6 @@ export function renderStats(sessions) {
   const mondayStart = new Date(currentMondayStart);
   mondayStart.setDate(currentMondayStart.getDate() + state.weekOffset * 7);
 
-  const sundayEnd = new Date(mondayStart);
-  sundayEnd.setDate(mondayStart.getDate() + 7);
-
   const sundayInclusive = new Date(mondayStart);
   sundayInclusive.setDate(mondayStart.getDate() + 6);
 
@@ -53,23 +63,88 @@ export function renderStats(sessions) {
     dom.nextWeekBtn.disabled = state.weekOffset >= 0;
   }
 
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-
   const daysMap = new Map();
+  const weekMonthsMap = new Map();
   const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
   for (let i = 0; i < 7; i++) {
     const d = new Date(mondayStart);
     d.setDate(mondayStart.getDate() + i);
-    const inCurrentMonth = d >= monthStart && d < nextMonthStart;
+    const mKey = getMonthKey(d);
+    const label = dayNames.at(i);
+
     daysMap.set(getDateKey(d), {
       date: d,
-      label: dayNames.at(i),
-      inCurrentMonth,
+      label,
+      monthKey: mKey,
       workMs: 0,
       breakMs: 0
     });
+
+    if (!weekMonthsMap.has(mKey)) {
+      weekMonthsMap.set(mKey, {
+        key: mKey,
+        year: d.getFullYear(),
+        month: d.getMonth(),
+        dayLabels: []
+      });
+    }
+    weekMonthsMap.get(mKey).dayLabels.push(label);
   }
+
+  const monthSegments = Array.from(weekMonthsMap.values());
+  const todayMonthKey = getMonthKey(todayStart);
+
+  if (!state.selectedSplitMonthKey || !weekMonthsMap.has(state.selectedSplitMonthKey)) {
+    state.selectedSplitMonthKey = weekMonthsMap.has(todayMonthKey)
+      ? todayMonthKey
+      : monthSegments.at(-1).key;
+  }
+
+  const activeSegment = weekMonthsMap.get(state.selectedSplitMonthKey);
+  const isSplitWeek = monthSegments.length > 1;
+
+  if (dom.weekMonthSplit) {
+    if (isSplitWeek) {
+      dom.weekMonthSplit.classList.remove('hidden');
+      dom.weekMonthSplit.innerHTML = '';
+
+      monthSegments.forEach(seg => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `split-month-btn${seg.key === activeSegment.key ? ' active' : ''}`;
+        const monthShort = new Date(seg.year, seg.month, 1)
+          .toLocaleDateString('ru-RU', { month: 'short' })
+          .replace('.', '');
+        const capitalizedShort = monthShort.charAt(0).toUpperCase() + monthShort.slice(1);
+        const rangeHint = seg.dayLabels.length > 1
+          ? `${seg.dayLabels.at(0)}–${seg.dayLabels.at(-1)}`
+          : seg.dayLabels.at(0);
+        btn.textContent = `${capitalizedShort} (${rangeHint})`;
+        btn.addEventListener('click', () => {
+          state.selectedSplitMonthKey = seg.key;
+          renderStats(state.cachedSessions);
+        });
+        dom.weekMonthSplit.appendChild(btn);
+      });
+    } else {
+      dom.weekMonthSplit.classList.add('hidden');
+      dom.weekMonthSplit.innerHTML = '';
+    }
+  }
+
+  if (dom.weekStatsTitle) {
+    dom.weekStatsTitle.textContent = isSplitWeek
+      ? `За неделю (${formatMonthTitle(activeSegment.year, activeSegment.month)})`
+      : 'За выбранную неделю';
+  }
+
+  if (dom.monthStatsTitle) {
+    dom.monthStatsTitle.textContent = `За ${formatMonthTitle(activeSegment.year, activeSegment.month)}`;
+  }
+
+  const targetMonthStart = new Date(activeSegment.year, activeSegment.month, 1);
+  const nextTargetMonthStart = new Date(activeSegment.year, activeSegment.month + 1, 1);
 
   let weekWorkMs = 0;
   let weekBreakMs = 0;
@@ -90,17 +165,17 @@ export function renderStats(sessions) {
       } else {
         dayItem.breakMs += diff;
       }
-    }
 
-    if (start >= mondayStart && start < sundayEnd && start >= monthStart && start < nextMonthStart) {
-      if (s.session_type === 'WORK') {
-        weekWorkMs += diff;
-      } else {
-        weekBreakMs += diff;
+      if (dayItem.monthKey === activeSegment.key) {
+        if (s.session_type === 'WORK') {
+          weekWorkMs += diff;
+        } else {
+          weekBreakMs += diff;
+        }
       }
     }
 
-    if (start >= monthStart && start < nextMonthStart) {
+    if (start >= targetMonthStart && start < nextTargetMonthStart) {
       if (!monthActiveDaysMap.has(key)) {
         monthActiveDaysMap.set(key, {
           date: new Date(start.getFullYear(), start.getMonth(), start.getDate()),
@@ -120,7 +195,7 @@ export function renderStats(sessions) {
   let weekWorkNormMs = 0;
   let weekBreakNormMs = 0;
   daysMap.forEach(item => {
-    if (!item.inCurrentMonth) return;
+    if (item.monthKey !== activeSegment.key) return;
     const actualMs = item.workMs + item.breakMs;
     if (actualMs > 0) {
       const norm = getNormForDate(item.date);
@@ -175,13 +250,18 @@ export function renderStats(sessions) {
   });
 
   dom.weeklyChart.innerHTML = '';
+  let prevMonthKey = null;
   daysMap.forEach(item => {
     const totalMs = item.workMs + item.breakMs;
     const workPct = Math.round((item.workMs / maxTotalMs) * 100);
     const breakPct = Math.round((item.breakMs / maxTotalMs) * 100);
 
+    const isOtherMonth = item.monthKey !== activeSegment.key;
+    const isBoundary = prevMonthKey !== null && prevMonthKey !== item.monthKey;
+    prevMonthKey = item.monthKey;
+
     const col = document.createElement('div');
-    col.className = 'chart-col';
+    col.className = `chart-col${isOtherMonth ? ' other-month' : ''}${isBoundary ? ' month-boundary' : ''}`;
     col.innerHTML = `
       <span class="chart-val">${formatShortHours(totalMs)}</span>
       <div class="bars-track">
