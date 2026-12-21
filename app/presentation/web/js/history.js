@@ -56,6 +56,36 @@ export function renderStats(sessions) {
   const sundayInclusive = new Date(mondayStart);
   sundayInclusive.setDate(mondayStart.getDate() + 6);
 
+  let minWeekOffset = 0;
+  if (sessions.length > 0) {
+    let earliestMs = Infinity;
+    sessions.forEach(s => {
+      const startMs = new Date(s.start_time).getTime();
+      if (startMs < earliestMs) {
+        earliestMs = startMs;
+      }
+    });
+    const earliestDate = new Date(earliestMs);
+    const earliestDayStart = new Date(
+      earliestDate.getFullYear(),
+      earliestDate.getMonth(),
+      earliestDate.getDate()
+    );
+    const earliestMonday = new Date(earliestDayStart);
+    earliestMonday.setDate(earliestDayStart.getDate() - getJsWeekdayAsPython(earliestDayStart));
+
+    const diffWeeks = Math.round((earliestMonday - currentMondayStart) / (7 * 24 * 60 * 60 * 1000));
+    minWeekOffset = Math.min(0, diffWeeks);
+  }
+
+  if (state.weekOffset < minWeekOffset) {
+    state.weekOffset = minWeekOffset;
+    mondayStart.setTime(currentMondayStart.getTime());
+    mondayStart.setDate(currentMondayStart.getDate() + state.weekOffset * 7);
+    sundayInclusive.setTime(mondayStart.getTime());
+    sundayInclusive.setDate(mondayStart.getDate() + 6);
+  }
+
   const isCurrentWeek = state.weekOffset === 0;
   if (dom.weekRangeLabel) {
     dom.weekRangeLabel.textContent = formatWeekRange(mondayStart, sundayInclusive);
@@ -63,6 +93,9 @@ export function renderStats(sessions) {
   }
   if (dom.currentWeekBtn) {
     dom.currentWeekBtn.classList.toggle('hidden', isCurrentWeek);
+  }
+  if (dom.prevWeekBtn) {
+    dom.prevWeekBtn.disabled = state.weekOffset <= minWeekOffset;
   }
   if (dom.nextWeekBtn) {
     dom.nextWeekBtn.disabled = isCurrentWeek;
