@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=12">
+  <link rel="manifest" href="/static/manifest.json?v=13">
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
-  <link rel="stylesheet" href="/static/style.css?v=12">
+  <link rel="stylesheet" href="/static/style.css?v=13">
 </head>
 <body>
   <div class="container">
@@ -99,9 +99,16 @@
       <section id="view-stats" class="hidden">
         <div class="card">
           <div class="week-nav">
-            <button id="prev-week-btn" class="secondary small-btn" type="button">&larr; Пред.</button>
-            <span id="week-range-label" class="week-range-label">Текущая неделя</span>
-            <button id="next-week-btn" class="secondary small-btn" type="button">След. &rarr;</button>
+            <button id="prev-week-btn" class="secondary icon-nav-btn" type="button" title="Предыдущая неделя">
+              <img src="/static/icons/chevron-left.svg" class="icon" alt="Назад">
+            </button>
+            <div class="week-center-group">
+              <span id="week-range-label" class="week-range-label">21 дек — 27 дек</span>
+              <button id="current-week-btn" class="secondary small-btn current-week-btn hidden" type="button">Сегодня</button>
+            </div>
+            <button id="next-week-btn" class="secondary icon-nav-btn" type="button" title="Следующая неделя">
+              <img src="/static/icons/chevron-right.svg" class="icon" alt="Вперёд">
+            </button>
           </div>
           <div id="week-month-split" class="week-month-split hidden"></div>
           <h3 id="week-stats-title">За выбранную неделю</h3>
@@ -233,7 +240,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=12"></script>
+  <script type="module" src="/static/js/main.js?v=13"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

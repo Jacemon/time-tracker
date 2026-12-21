@@ -56,11 +56,16 @@ export function renderStats(sessions) {
   const sundayInclusive = new Date(mondayStart);
   sundayInclusive.setDate(mondayStart.getDate() + 6);
 
+  const isCurrentWeek = state.weekOffset === 0;
   if (dom.weekRangeLabel) {
-    dom.weekRangeLabel.textContent = formatWeekRange(mondayStart, sundayInclusive, state.weekOffset);
+    dom.weekRangeLabel.textContent = formatWeekRange(mondayStart, sundayInclusive);
+    dom.weekRangeLabel.classList.toggle('is-current', isCurrentWeek);
+  }
+  if (dom.currentWeekBtn) {
+    dom.currentWeekBtn.classList.toggle('hidden', isCurrentWeek);
   }
   if (dom.nextWeekBtn) {
-    dom.nextWeekBtn.disabled = state.weekOffset >= 0;
+    dom.nextWeekBtn.disabled = isCurrentWeek;
   }
 
   const daysMap = new Map();

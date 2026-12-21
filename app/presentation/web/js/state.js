@@ -56,6 +56,7 @@ export const dom = {
   weeklyChart: document.getElementById('weekly-chart'),
   prevWeekBtn: document.getElementById('prev-week-btn'),
   nextWeekBtn: document.getElementById('next-week-btn'),
+  currentWeekBtn: document.getElementById('current-week-btn'),
   weekRangeLabel: document.getElementById('week-range-label'),
   weekMonthSplit: document.getElementById('week-month-split'),
   weekStatsTitle: document.getElementById('week-stats-title'),

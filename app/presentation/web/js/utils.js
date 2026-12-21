@@ -87,12 +87,11 @@ export function formatDayHeader(dateObj) {
   });
 }
 
-export function formatWeekRange(mondayDate, sundayInclusiveDate, offset) {
+export function formatWeekRange(mondayDate, sundayInclusiveDate) {
   const opts = { day: 'numeric', month: 'short' };
   const startStr = mondayDate.toLocaleDateString('ru-RU', opts).replace('.', '');
   const endStr = sundayInclusiveDate.toLocaleDateString('ru-RU', opts).replace('.', '');
-  const prefix = offset === 0 ? 'Текущая неделя: ' : '';
-  return `${prefix}${startStr} — ${endStr}`;
+  return `${startStr} — ${endStr}`;
 }
 
 export function getBrowserTimezone() {

@@ -8,6 +8,7 @@ import {
   renderTimelineTrack
 } from './utils.js';
 import { handleNormNotificationState } from './notifications.js';
+import { renderStats } from './history.js';
 
 export function renderSummary(elapsedSeconds = 0) {
   const currentWork = state.baseWorkSeconds + (state.activeType === 'WORK' ? elapsedSeconds : 0);
@@ -101,6 +102,10 @@ export function updateTimerTick() {
     state.liveSessionDurationEl.textContent = formatDuration(diff);
   }
   renderSummary(Math.floor(diff / 1000));
+
+  if (!dom.viewStats.classList.contains('hidden')) {
+    renderStats(state.cachedSessions);
+  }
 }
 
 export function applyActionButtonsState() {

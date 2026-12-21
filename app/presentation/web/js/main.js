@@ -165,6 +165,14 @@ if (dom.nextWeekBtn) {
   });
 }
 
+if (dom.currentWeekBtn) {
+  dom.currentWeekBtn.addEventListener('click', () => {
+    state.weekOffset = 0;
+    state.selectedSplitMonthKey = null;
+    renderStats(state.cachedSessions);
+  });
+}
+
 document.getElementById('login-btn').addEventListener('click', () => handleAuth('login'));
 document.getElementById('register-btn').addEventListener('click', () => handleAuth('register'));
 document.getElementById('logout-btn').addEventListener('click', logout);

@@ -470,11 +470,33 @@ button .icon {
   margin-bottom: 12px;
 }
 
+.icon-nav-btn {
+  padding: 8px 10px;
+  flex: none;
+}
+
+.week-center-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .week-range-label {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
   color: var(--text-main);
+}
+
+.week-range-label.is-current {
+  color: var(--color-work-text);
+}
+
+.current-week-btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
 }
 
 .weekly-chart {
