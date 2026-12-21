@@ -9,6 +9,7 @@ import {
 } from './utils.js';
 import { handleNormNotificationState } from './notifications.js';
 import { renderStats } from './history.js';
+import { t } from './i18n.js';
 
 export function renderSummary(elapsedSeconds = 0) {
   const currentWork = state.baseWorkSeconds + (state.activeType === 'WORK' ? elapsedSeconds : 0);
@@ -32,10 +33,10 @@ export function renderSummary(elapsedSeconds = 0) {
   handleNormNotificationState(nowDate, totalNormSec, remainingSec, currentTotal);
 
   if (totalNormSec === 0) {
-    dom.estimatedLeaveDisplay.textContent = 'Выходной';
+    dom.estimatedLeaveDisplay.textContent = t('leaveWeekend');
     dom.estimatedLeaveDisplay.className = 'leave-value done';
   } else if (remainingSec === 0) {
-    dom.estimatedLeaveDisplay.textContent = 'Готово';
+    dom.estimatedLeaveDisplay.textContent = t('leaveDone');
     dom.estimatedLeaveDisplay.className = 'leave-value done';
   } else {
     const leaveBase = state.todayStartTime ? state.todayStartTime.getTime() : Date.now();
@@ -77,9 +78,9 @@ export function renderSummary(elapsedSeconds = 0) {
     const balanceMs = (currentTotal - totalNormSec) * 1000;
     const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
     state.liveDayHeaderStatsEl.innerHTML = `
-      <span class="work-text">Р: ${formatDuration(currentWork * 1000)}</span>
-      <span class="break-text">П: ${formatDuration(currentBreak * 1000)}</span>
-      <span class="total-text">Всего: ${formatDuration(currentTotal * 1000)}</span>
+      <span class="work-text">${t('shortWork')}: ${formatDuration(currentWork * 1000)}</span>
+      <span class="break-text">${t('shortBreak')}: ${formatDuration(currentBreak * 1000)}</span>
+      <span class="total-text">${t('statTotal')}: ${formatDuration(currentTotal * 1000)}</span>
       <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
     `;
   }
@@ -141,7 +142,7 @@ export function setUIState(session) {
   if (!session) {
     state.activeStartTime = null;
     state.activeType = null;
-    dom.statusBadge.textContent = 'Не активно';
+    dom.statusBadge.textContent = t('statusIdle');
     dom.statusBadge.className = 'badge idle';
     dom.timerDisplay.textContent = '00:00:00';
     dom.timerDisplay.classList.remove('overtime');
@@ -152,7 +153,7 @@ export function setUIState(session) {
 
   state.activeStartTime = new Date(session.start_time);
   state.activeType = session.session_type;
-  dom.statusBadge.textContent = session.session_type === 'WORK' ? 'Работа' : 'Перерыв';
+  dom.statusBadge.textContent = session.session_type === 'WORK' ? t('statusWork') : t('statusBreak');
   dom.statusBadge.className = `badge ${session.session_type}`;
   applyActionButtonsState();
   updateTimerTick();

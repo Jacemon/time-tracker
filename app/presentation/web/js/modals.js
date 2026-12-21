@@ -1,6 +1,7 @@
 import { state, dom } from './state.js';
 import { apiRequest } from './api.js';
 import { exportSessionsToCsv } from './export.js';
+import { t, getLang, setLang } from './i18n.js';
 import {
   minutesToTimeInput,
   timeInputToMinutes,
@@ -22,7 +23,9 @@ function updateSettingsTotalHint() {
   if (!dom.setTotalHint) return;
   const workMins = dom.setWorkTimeInput.value ? timeInputToMinutes(dom.setWorkTimeInput.value) : 0;
   const breakMins = dom.setBreakTimeInput.value ? timeInputToMinutes(dom.setBreakTimeInput.value) : 0;
-  dom.setTotalHint.textContent = `Итого за день: ${minutesToTimeInput(workMins + breakMins)}`;
+  dom.setTotalHint.textContent = t('totalPerDayHint', {
+    time: minutesToTimeInput(workMins + breakMins)
+  });
 }
 
 export function openSettingsModal() {
@@ -42,13 +45,19 @@ export function openSettingsModal() {
     : state.userSettings.timezone;
   ensureTimezoneOption(targetTz);
   dom.setTimezoneInput.disabled = state.userSettings.timezone_auto;
+
+  const langSelect = document.getElementById('set-language');
+  if (langSelect) {
+    langSelect.value = getLang();
+  }
+
   dom.settingsModal.classList.remove('hidden');
 }
 
 export function openDayNormModal(dateObj) {
   state.editingNormDateStr = getDateKey(dateObj);
   dom.dayNormError.textContent = '';
-  dom.dayNormTitle.textContent = `Норма на ${formatDayHeader(dateObj)}`;
+  dom.dayNormTitle.textContent = t('modalDayNormForTitle', { day: formatDayHeader(dateObj) });
   const norm = getNormForDate(dateObj);
   dom.dayWorkTimeInput.value = minutesToTimeInput(norm.work_minutes);
   dom.dayBreakTimeInput.value = minutesToTimeInput(norm.break_minutes);
@@ -57,7 +66,7 @@ export function openDayNormModal(dateObj) {
 
 export function openAddModal() {
   state.editingSessionId = null;
-  dom.modalTitle.textContent = 'Добавить запись';
+  dom.modalTitle.textContent = t('modalAddTitle');
   dom.editError.textContent = '';
   dom.editTypeInput.value = 'WORK';
 
@@ -71,7 +80,7 @@ export function openAddModal() {
 
 export function openEditModal(session) {
   state.editingSessionId = session.id;
-  dom.modalTitle.textContent = 'Редактировать запись';
+  dom.modalTitle.textContent = t('modalEditTitle');
   dom.editError.textContent = '';
   dom.editTypeInput.value = session.session_type;
   dom.editStartInput.value = toLocalInputString(session.start_time);
@@ -166,13 +175,23 @@ export function bindModalEvents() {
     }
   });
 
+  const langSelect = document.getElementById('set-language');
+  if (langSelect) {
+    langSelect.addEventListener('change', () => {
+      setLang(langSelect.value, () => {
+        updateSettingsTotalHint();
+        onRefresh();
+      });
+    });
+  }
+
   document.getElementById('save-settings-btn').addEventListener('click', async () => {
     dom.settingsError.textContent = '';
     const timezoneAuto = dom.setTimezoneAutoInput.checked;
     const timezoneValue = timezoneAuto ? getBrowserTimezone() : dom.setTimezoneInput.value.trim();
 
     if (!timezoneAuto && !timezoneValue) {
-      dom.settingsError.textContent = 'Укажите часовой пояс или включите автоопределение';
+      dom.settingsError.textContent = t('errSpecifyTimezone');
       return;
     }
 
@@ -233,11 +252,11 @@ export function bindModalEvents() {
     const fromDate = dom.exportFromDateInput.value;
     const toDate = dom.exportToDateInput.value;
     if (!fromDate || !toDate) {
-      dom.exportError.textContent = 'Укажите обе даты периода';
+      dom.exportError.textContent = t('errSelectBothDates');
       return;
     }
     if (fromDate > toDate) {
-      dom.exportError.textContent = 'Дата начала не может быть позже даты окончания';
+      dom.exportError.textContent = t('errDateOrder');
       return;
     }
     const modeInput = document.querySelector('input[name="export-mode"]:checked');
@@ -251,7 +270,7 @@ export function bindModalEvents() {
     }
   });
 
-  [dom.editModal, dom.settingsModal, dom.dayNormModal].forEach(modalEl => {
+  [dom.editModal, dom.settingsModal, dom.dayNormModal, dom.exportModal].forEach(modalEl => {
     modalEl.addEventListener('click', (e) => {
       if (e.target === modalEl) {
         modalEl.classList.add('hidden');
@@ -264,6 +283,7 @@ export function bindModalEvents() {
       dom.editModal.classList.add('hidden');
       dom.settingsModal.classList.add('hidden');
       dom.dayNormModal.classList.add('hidden');
+      dom.exportModal.classList.add('hidden');
     }
   });
 }

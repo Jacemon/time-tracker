@@ -16,6 +16,7 @@ import {
   bindModalEvents,
   setModalRefreshHandler
 } from './modals.js';
+import { t, getLang, setLang, applyTranslations } from './i18n.js';
 
 function logout() {
   state.token = null;
@@ -32,7 +33,7 @@ async function handleAuth(endpoint) {
   const password = document.getElementById('password').value.trim();
 
   if (!username || !password) {
-    dom.authError.textContent = 'Введите логин и пароль';
+    dom.authError.textContent = t('errEnterCredentials');
     return;
   }
 
@@ -96,6 +97,17 @@ function startPeriodicSync() {
       // временная сетевая ошибка при фоновой сверке
     }
   }, 30000);
+}
+
+function toggleLanguage() {
+  const nextLang = getLang() === 'ru' ? 'en' : 'ru';
+  setLang(nextLang, () => {
+    const authLangBtn = document.getElementById('auth-lang-btn');
+    if (authLangBtn) authLangBtn.textContent = nextLang.toUpperCase();
+    if (state.token) {
+      refreshAll().catch(() => {});
+    }
+  });
 }
 
 async function initApp() {
@@ -180,6 +192,8 @@ document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('add-record-btn').addEventListener('click', openAddModal);
 document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
 document.getElementById('open-export-btn').addEventListener('click', openExportModal);
+document.getElementById('lang-toggle-btn').addEventListener('click', toggleLanguage);
+document.getElementById('auth-lang-btn').addEventListener('click', toggleLanguage);
 
 dom.workBtn.addEventListener('click', () => {
   requestNotificationPermissionIfNeeded();
@@ -194,6 +208,10 @@ dom.breakBtn.addEventListener('click', () => {
 dom.stopBtn.addEventListener('click', () => {
   runTimerAction(() => apiRequest('/timer/stop', 'POST'), refreshAll);
 });
+
+applyTranslations();
+const authLangBtn = document.getElementById('auth-lang-btn');
+if (authLangBtn) authLangBtn.textContent = getLang().toUpperCase();
 
 populateTimezoneOptions();
 initApp();

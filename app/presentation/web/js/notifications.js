@@ -1,6 +1,7 @@
 import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { formatDuration, getDateKey } from './utils.js';
+import { t } from './i18n.js';
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -58,9 +59,9 @@ export function requestNotificationPermissionIfNeeded() {
 export async function showNormCompletedNotification(totalSec) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
 
-  const title = 'Time Tracker: норма выполнена';
+  const title = t('notifTitle');
   const options = {
-    body: `Вы отработали ${formatDuration(totalSec * 1000)}. Можно завершать рабочий день.`,
+    body: t('notifBody', { time: formatDuration(totalSec * 1000) }),
     icon: '/static/icon.svg',
     badge: '/static/icon.svg',
     tag: 'daily-norm-completed'

@@ -1,5 +1,6 @@
 import { state } from './state.js';
 import { getBrowserTimezone } from './utils.js';
+import { t } from './i18n.js';
 
 let onUnauthorized = () => {};
 
@@ -25,7 +26,7 @@ export async function apiRequest(url, method = 'GET', body = null, retries = 1) 
       await new Promise(resolve => setTimeout(resolve, 500));
       return apiRequest(url, method, body, retries - 1);
     }
-    throw new Error('Нет соединения с сервером. Проверьте интернет.');
+    throw new Error(t('errNetwork'));
   }
 
   if (res.status === 401) {
@@ -38,7 +39,7 @@ export async function apiRequest(url, method = 'GET', body = null, retries = 1) 
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.detail || 'Ошибка запроса');
+    throw new Error(data.detail || t('errRequest'));
   }
   return data;
 }

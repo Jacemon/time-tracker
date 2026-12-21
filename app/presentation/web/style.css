@@ -273,9 +273,22 @@ button .icon {
   margin-top: 60px;
 }
 
+.auth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .auth-card h1 {
   font-size: 1.75rem;
   margin-bottom: 6px;
+}
+
+.lang-btn {
+  min-width: 42px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
 }
 
 .subtitle {

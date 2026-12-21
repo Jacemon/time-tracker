@@ -1,4 +1,5 @@
 import { state, dom } from './state.js';
+import { t, getLocale } from './i18n.js';
 
 export const COMMON_TIMEZONES = [
   'UTC', 'Europe/Kaliningrad', 'Europe/Moscow', 'Europe/Samara',
@@ -25,9 +26,9 @@ export function formatSignedDuration(ms) {
 
 export function formatShortHours(ms) {
   const hours = ms / 3600000;
-  if (hours === 0) return '0ч';
-  if (hours < 1) return `${Math.round(ms / 60000)}м`;
-  return `${hours.toFixed(1)}ч`;
+  if (hours === 0) return `0${t('unitHourShort')}`;
+  if (hours < 1) return `${Math.round(ms / 60000)}${t('unitMinShort')}`;
+  return `${hours.toFixed(1)}${t('unitHourShort')}`;
 }
 
 export function minutesToTimeInput(mins) {
@@ -78,9 +79,9 @@ export function formatDayHeader(dateObj) {
   const today = new Date();
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
-  if (dateObj.toDateString() === today.toDateString()) return 'Сегодня';
-  if (dateObj.toDateString() === yesterday.toDateString()) return 'Вчера';
-  return dateObj.toLocaleDateString('ru-RU', {
+  if (dateObj.toDateString() === today.toDateString()) return t('dayToday');
+  if (dateObj.toDateString() === yesterday.toDateString()) return t('dayYesterday');
+  return dateObj.toLocaleDateString(getLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -89,8 +90,8 @@ export function formatDayHeader(dateObj) {
 
 export function formatWeekRange(mondayDate, sundayInclusiveDate) {
   const opts = { day: 'numeric', month: 'short' };
-  const startStr = mondayDate.toLocaleDateString('ru-RU', opts).replace('.', '');
-  const endStr = sundayInclusiveDate.toLocaleDateString('ru-RU', opts).replace('.', '');
+  const startStr = mondayDate.toLocaleDateString(getLocale(), opts).replace('.', '');
+  const endStr = sundayInclusiveDate.toLocaleDateString(getLocale(), opts).replace('.', '');
   return `${startStr} — ${endStr}`;
 }
 

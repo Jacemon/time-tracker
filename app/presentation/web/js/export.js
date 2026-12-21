@@ -1,7 +1,6 @@
 import { state } from './state.js';
 import { formatDuration, formatSignedDuration, getDateKey, getNormForDate } from './utils.js';
-
-const WEEKDAY_NAMES_RU = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+import { t, getLocale } from './i18n.js';
 
 function formatHoursDecimal(ms) {
   return (ms / 3600000).toFixed(2).replace('.', ',');
@@ -58,17 +57,8 @@ function filterSessionsByDateRange(fromStr, toStr) {
 }
 
 function buildDailySummaryRows(items) {
-  const header = [
-    'Дата',
-    'День недели',
-    'Работа',
-    'Перерывы',
-    'Всего',
-    'Норма дня',
-    'Баланс',
-    'Работа (ч)',
-    'Всего (ч)'
-  ];
+  const header = t('csvSummaryHeaders');
+  const weekdays = t('weekdaysShortSun');
 
   const daysMap = new Map();
   items.forEach(item => {
@@ -106,7 +96,7 @@ function buildDailySummaryRows(items) {
 
     return [
       day.dateKey,
-      WEEKDAY_NAMES_RU[day.date.getDay()],
+      weekdays[day.date.getDay()],
       formatDuration(day.workMs),
       formatDuration(day.breakMs),
       formatDuration(totalMs),
@@ -119,8 +109,8 @@ function buildDailySummaryRows(items) {
 
   const grandTotalMs = totalWorkMs + totalBreakMs;
   const totalRow = [
-    'ИТОГО',
-    `${dataRows.length} дн.`,
+    t('csvTotalLabel'),
+    t('csvDaysCount', { count: dataRows.length }),
     formatDuration(totalWorkMs),
     formatDuration(totalBreakMs),
     formatDuration(grandTotalMs),
@@ -134,15 +124,8 @@ function buildDailySummaryRows(items) {
 }
 
 function buildDetailedSessionRows(items) {
-  const header = [
-    'Дата',
-    'День недели',
-    'Тип',
-    'Начало',
-    'Окончание',
-    'Длительность',
-    'Часы'
-  ];
+  const header = t('csvDetailedHeaders');
+  const weekdays = t('weekdaysShortSun');
 
   let totalMs = 0;
   const timeOpts = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
@@ -151,19 +134,19 @@ function buildDetailedSessionRows(items) {
     totalMs += item.durationMs;
     return [
       item.dateKey,
-      WEEKDAY_NAMES_RU[item.startDate.getDay()],
-      item.session_type === 'WORK' ? 'Работа' : 'Перерыв',
-      item.startDate.toLocaleTimeString('ru-RU', timeOpts),
-      item.isOngoing ? 'В процессе' : item.endDate.toLocaleTimeString('ru-RU', timeOpts),
+      weekdays[item.startDate.getDay()],
+      item.session_type === 'WORK' ? t('statusWork') : t('statusBreak'),
+      item.startDate.toLocaleTimeString(getLocale(), timeOpts),
+      item.isOngoing ? t('csvOngoing') : item.endDate.toLocaleTimeString(getLocale(), timeOpts),
       formatDuration(item.durationMs),
       formatHoursDecimal(item.durationMs)
     ];
   });
 
   const totalRow = [
-    'ИТОГО',
+    t('csvTotalLabel'),
     '',
-    `${dataRows.length} записей`,
+    t('csvRecordsCount', { count: dataRows.length }),
     '',
     '',
     formatDuration(totalMs),
@@ -176,7 +159,7 @@ function buildDetailedSessionRows(items) {
 export function exportSessionsToCsv({ fromDate, toDate, mode }) {
   const items = filterSessionsByDateRange(fromDate, toDate);
   if (items.length === 0) {
-    throw new Error('За выбранный период записей не найдено');
+    throw new Error(t('errNoSessionsInRange'));
   }
 
   const rows = mode === 'detailed'

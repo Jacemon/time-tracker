@@ -12,6 +12,7 @@ import {
   renderTimelineTrack
 } from './utils.js';
 import { openDayNormModal, openEditModal } from './modals.js';
+import { t, getLocale } from './i18n.js';
 
 let onRefresh = async () => {};
 
@@ -20,7 +21,7 @@ export function setHistoryRefreshHandler(fn) {
 }
 
 async function deleteSession(sessionId) {
-  if (!confirm('Удалить эту запись?')) return;
+  if (!confirm(t('confirmDeleteSession'))) return;
   await apiRequest(`/timer/sessions/${sessionId}`, 'DELETE');
   await onRefresh();
 }
@@ -33,7 +34,7 @@ function getMonthKey(dateObj) {
 
 function formatMonthTitle(year, monthIndex) {
   const d = new Date(year, monthIndex, 1);
-  const name = d.toLocaleDateString('ru-RU', { month: 'long' });
+  const name = d.toLocaleDateString(getLocale(), { month: 'long' });
   const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
   return `${capitalized} ${year}`;
 }
@@ -100,10 +101,9 @@ export function renderStats(sessions) {
   if (dom.nextWeekBtn) {
     dom.nextWeekBtn.disabled = isCurrentWeek;
   }
-
   const daysMap = new Map();
   const weekMonthsMap = new Map();
-  const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const dayNames = t('weekdaysShortMon');
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(mondayStart);
@@ -152,7 +152,7 @@ export function renderStats(sessions) {
         btn.type = 'button';
         btn.className = `split-month-btn${seg.key === activeSegment.key ? ' active' : ''}`;
         const monthShort = new Date(seg.year, seg.month, 1)
-          .toLocaleDateString('ru-RU', { month: 'short' })
+          .toLocaleDateString(getLocale(), { month: 'short' })
           .replace('.', '');
         const capitalizedShort = monthShort.charAt(0).toUpperCase() + monthShort.slice(1);
         const rangeHint = seg.dayLabels.length > 1
@@ -173,12 +173,14 @@ export function renderStats(sessions) {
 
   if (dom.weekStatsTitle) {
     dom.weekStatsTitle.textContent = isSplitWeek
-      ? `За неделю (${formatMonthTitle(activeSegment.year, activeSegment.month)})`
-      : 'За выбранную неделю';
+      ? t('statsWeekSplitTitle', { month: formatMonthTitle(activeSegment.year, activeSegment.month) })
+      : t('statsWeekTitle');
   }
 
   if (dom.monthStatsTitle) {
-    dom.monthStatsTitle.textContent = `За ${formatMonthTitle(activeSegment.year, activeSegment.month)}`;
+    dom.monthStatsTitle.textContent = t('statsMonthTitle', {
+      month: formatMonthTitle(activeSegment.year, activeSegment.month)
+    });
   }
 
   const targetMonthStart = new Date(activeSegment.year, activeSegment.month, 1);
@@ -228,7 +230,6 @@ export function renderStats(sessions) {
       }
     }
   });
-
   let weekBalanceMs = 0;
   let weekWorkNormMs = 0;
   let weekBreakNormMs = 0;
@@ -349,7 +350,7 @@ function createDayCardElement(group, todayKey) {
 
   const normBtn = document.createElement('button');
   normBtn.className = 'day-norm-btn';
-  normBtn.title = 'Норма на этот день';
+  normBtn.title = t('dayNormBtnTitle');
   normBtn.innerHTML = '<img src="/static/icons/settings.svg" alt="">';
   normBtn.addEventListener('click', () => openDayNormModal(group.date));
 
@@ -365,9 +366,9 @@ function createDayCardElement(group, todayKey) {
   const statsDiv = document.createElement('div');
   statsDiv.className = 'day-stats';
   statsDiv.innerHTML = `
-    <span class="work-text">Р: ${formatDuration(group.workMs)}</span>
-    <span class="break-text">П: ${formatDuration(group.breakMs)}</span>
-    <span class="total-text">Всего: ${formatDuration(totalMs)}</span>
+    <span class="work-text">${t('shortWork')}: ${formatDuration(group.workMs)}</span>
+    <span class="break-text">${t('shortBreak')}: ${formatDuration(group.breakMs)}</span>
+    <span class="total-text">${t('statTotal')}: ${formatDuration(totalMs)}</span>
     <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
   `;
 
@@ -397,9 +398,9 @@ function createDayCardElement(group, todayKey) {
     const duration = formatDuration(end - start);
 
     const typeIcon = s.session_type === 'WORK' ? '/static/icons/work.svg' : '/static/icons/break.svg';
-    const typeText = s.session_type === 'WORK' ? 'Работа' : 'Перерыв';
+    const typeText = s.session_type === 'WORK' ? t('statusWork') : t('statusBreak');
     const startStr = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const endStr = s.end_time ? end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'сейчас';
+    const endStr = s.end_time ? end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : t('nowLabel');
 
     const info = document.createElement('div');
     info.className = 'item-info';
@@ -418,14 +419,14 @@ function createDayCardElement(group, todayKey) {
     const editBtn = document.createElement('button');
     editBtn.className = 'icon-btn';
     editBtn.innerHTML = '<img src="/static/icons/edit.svg" class="icon" alt="">';
-    editBtn.title = 'Редактировать';
+    editBtn.title = t('editBtnTitle');
     editBtn.addEventListener('click', () => openEditModal(s));
     right.appendChild(editBtn);
 
     const delBtn = document.createElement('button');
     delBtn.className = 'icon-btn del';
     delBtn.innerHTML = '<img src="/static/icons/trash.svg" class="icon" alt="">';
-    delBtn.title = 'Удалить';
+    delBtn.title = t('deleteBtnTitle');
     delBtn.addEventListener('click', () => deleteSession(s.id));
     right.appendChild(delBtn);
 
