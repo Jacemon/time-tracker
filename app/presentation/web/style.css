@@ -2,6 +2,7 @@
    1. Variables & Theme
    ========================================================================== */
 :root {
+  color-scheme: dark;
   --bg-main: #0f172a;
   --bg-card: #1e293b;
   --border-color: #334155;
@@ -141,12 +142,13 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   gap: 6px;
 }
 
-.day-pill {
+.form-group .day-pill {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 38px;
+  margin-bottom: 0;
   border-radius: 10px;
   border: 1px solid var(--border-color);
   background-color: var(--bg-main);

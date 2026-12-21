@@ -131,19 +131,8 @@ export function ensureTimezoneOption(tzValue) {
 
 export function populateTimezoneOptions() {
   if (!dom.setTimezoneInput) return;
-  let names = COMMON_TIMEZONES;
-  try {
-    if (typeof Intl.supportedValuesOf === 'function') {
-      const supported = Intl.supportedValuesOf('timeZone');
-      if (Array.isArray(supported) && supported.length > 0) {
-        names = supported;
-      }
-    }
-  } catch (err) {
-    names = COMMON_TIMEZONES;
-  }
   dom.setTimezoneInput.innerHTML = '';
-  names.forEach(name => {
+  COMMON_TIMEZONES.forEach(name => {
     const option = document.createElement('option');
     option.value = name;
     option.textContent = formatTimezoneLabel(name);
