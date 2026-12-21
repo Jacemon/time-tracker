@@ -1,0 +1,138 @@
+import { state, dom } from './state.js';
+
+export const COMMON_TIMEZONES = [
+  'UTC', 'Europe/Kaliningrad', 'Europe/Moscow', 'Europe/Samara',
+  'Asia/Yekaterinburg', 'Asia/Omsk', 'Asia/Krasnoyarsk', 'Asia/Irkutsk',
+  'Asia/Yakutsk', 'Asia/Vladivostok', 'Asia/Magadan', 'Asia/Kamchatka',
+  'Europe/Kyiv', 'Europe/Minsk', 'Asia/Almaty', 'Asia/Tashkent',
+  'Asia/Baku', 'Europe/London', 'Europe/Berlin', 'Europe/Paris',
+  'Asia/Dubai', 'Asia/Shanghai', 'Asia/Tokyo', 'America/New_York',
+  'America/Los_Angeles'
+];
+
+export function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+export function formatSignedDuration(ms) {
+  const sign = ms >= 0 ? '+' : '-';
+  return `${sign}${formatDuration(Math.abs(ms))}`;
+}
+
+export function formatShortHours(ms) {
+  const hours = ms / 3600000;
+  if (hours === 0) return '0ч';
+  if (hours < 1) return `${Math.round(ms / 60000)}м`;
+  return `${hours.toFixed(1)}ч`;
+}
+
+export function minutesToTimeInput(mins) {
+  const h = String(Math.floor(mins / 60)).padStart(2, '0');
+  const m = String(mins % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+export function timeInputToMinutes(val) {
+  const parts = val.split(':');
+  return parseInt(parts.at(0), 10) * 60 + parseInt(parts.at(1), 10);
+}
+
+export function getDateKey(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getJsWeekdayAsPython(dateObj) {
+  return (dateObj.getDay() + 6) % 7;
+}
+
+export function getNormForDate(dateObj) {
+  const key = getDateKey(dateObj);
+  if (state.dailyNormsMap.has(key)) {
+    return state.dailyNormsMap.get(key);
+  }
+  const pyDay = getJsWeekdayAsPython(dateObj);
+  if (state.userSettings.weekend_days.includes(pyDay)) {
+    return { work_minutes: 0, break_minutes: 0 };
+  }
+  return {
+    work_minutes: state.userSettings.default_work_minutes,
+    break_minutes: state.userSettings.default_break_minutes
+  };
+}
+
+export function toLocalInputString(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 19);
+}
+
+export function formatDayHeader(dateObj) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (dateObj.toDateString() === today.toDateString()) return 'Сегодня';
+  if (dateObj.toDateString() === yesterday.toDateString()) return 'Вчера';
+  return dateObj.toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+}
+
+export function formatWeekRange(mondayDate, sundayInclusiveDate, offset) {
+  const opts = { day: 'numeric', month: 'short' };
+  const startStr = mondayDate.toLocaleDateString('ru-RU', opts).replace('.', '');
+  const endStr = sundayInclusiveDate.toLocaleDateString('ru-RU', opts).replace('.', '');
+  const prefix = offset === 0 ? 'Текущая неделя: ' : '';
+  return `${prefix}${startStr} — ${endStr}`;
+}
+
+export function getBrowserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  } catch (err) {
+    return 'UTC';
+  }
+}
+
+export function ensureTimezoneOption(tzValue) {
+  if (!dom.setTimezoneInput || !tzValue) return;
+  const exists = Array.from(dom.setTimezoneInput.options).some(opt => opt.value === tzValue);
+  if (!exists) {
+    const option = document.createElement('option');
+    option.value = tzValue;
+    option.textContent = tzValue;
+    dom.setTimezoneInput.appendChild(option);
+  }
+  dom.setTimezoneInput.value = tzValue;
+}
+
+export function populateTimezoneOptions() {
+  if (!dom.setTimezoneInput) return;
+  let names = COMMON_TIMEZONES;
+  try {
+    if (typeof Intl.supportedValuesOf === 'function') {
+      const supported = Intl.supportedValuesOf('timeZone');
+      if (Array.isArray(supported) && supported.length > 0) {
+        names = supported;
+      }
+    }
+  } catch (err) {
+    names = COMMON_TIMEZONES;
+  }
+  dom.setTimezoneInput.innerHTML = '';
+  names.forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    dom.setTimezoneInput.appendChild(option);
+  });
+}

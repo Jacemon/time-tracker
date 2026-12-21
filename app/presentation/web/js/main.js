@@ -1,0 +1,187 @@
+import { state, dom } from './state.js';
+import { apiRequest, parseJwt, loadSettingsData, setUnauthorizedHandler } from './api.js';
+import { populateTimezoneOptions } from './utils.js';
+import { requestNotificationPermissionIfNeeded, subscribeToWebPush } from './notifications.js';
+import { setUIState, loadSummary, runTimerAction } from './timer.js';
+import {
+  renderStats,
+  loadHistory,
+  loadMoreHistoryDays,
+  setHistoryRefreshHandler
+} from './history.js';
+import {
+  openSettingsModal,
+  openAddModal,
+  bindModalEvents,
+  setModalRefreshHandler
+} from './modals.js';
+
+function logout() {
+  state.token = null;
+  localStorage.removeItem('token');
+  clearInterval(state.timerInterval);
+  clearInterval(state.syncInterval);
+  dom.authSection.classList.remove('hidden');
+  dom.appSection.classList.add('hidden');
+}
+
+async function handleAuth(endpoint) {
+  dom.authError.textContent = '';
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+
+  if (!username || !password) {
+    dom.authError.textContent = 'Введите логин и пароль';
+    return;
+  }
+
+  try {
+    const data = await apiRequest(`/auth/${endpoint}`, 'POST', { username, password });
+    if (data && data.access_token) {
+      state.token = data.access_token;
+      localStorage.setItem('token', state.token);
+      initApp();
+    }
+  } catch (err) {
+    dom.authError.textContent = err.message;
+  }
+}
+
+function switchTab(tab) {
+  if (tab === 'stats') {
+    dom.tabTimerBtn.classList.remove('active');
+    dom.tabStatsBtn.classList.add('active');
+    dom.viewTimer.classList.add('hidden');
+    dom.viewStats.classList.remove('hidden');
+    renderStats(state.cachedSessions);
+  } else {
+    dom.tabStatsBtn.classList.remove('active');
+    dom.tabTimerBtn.classList.add('active');
+    dom.viewStats.classList.add('hidden');
+    dom.viewTimer.classList.remove('hidden');
+  }
+}
+
+async function refreshAll() {
+  if (!state.token) return;
+  await loadSettingsData();
+  const statusData = await apiRequest('/timer/status');
+  if (!state.token) return;
+  setUIState(statusData ? statusData.active_session : null);
+  await loadSummary();
+  await loadHistory(true);
+}
+
+function startPeriodicSync() {
+  clearInterval(state.syncInterval);
+  state.syncInterval = setInterval(async () => {
+    if (!state.token || document.hidden || state.isTimerActionInFlight) return;
+    try {
+      const statusData = await apiRequest('/timer/status');
+      if (!state.token) return;
+      const serverSession = statusData ? statusData.active_session : null;
+      const serverStartMs = serverSession ? new Date(serverSession.start_time).getTime() : null;
+      const localStartMs = state.activeStartTime ? state.activeStartTime.getTime() : null;
+      const serverType = serverSession ? serverSession.session_type : null;
+
+      if (serverType !== state.activeType || serverStartMs !== localStartMs) {
+        setUIState(serverSession);
+        await loadSummary();
+        await loadHistory(false);
+      } else if (state.activeType) {
+        await loadSummary();
+      }
+    } catch (err) {
+      // временная сетевая ошибка при фоновой сверке
+    }
+  }, 30000);
+}
+
+async function initApp() {
+  if (!state.token) {
+    dom.authSection.classList.remove('hidden');
+    dom.appSection.classList.add('hidden');
+    return;
+  }
+
+  dom.authSection.classList.add('hidden');
+  dom.appSection.classList.remove('hidden');
+
+  try {
+    const payload = parseJwt(state.token);
+    const userDisplay = document.getElementById('user-display');
+    userDisplay.className = 'user-badge';
+    userDisplay.innerHTML = `<img src="/static/icons/user.svg" class="icon" alt=""><span>${payload.username}</span>`;
+
+    await refreshAll();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      subscribeToWebPush().catch(() => {});
+    }
+    startPeriodicSync();
+  } catch (err) {
+    logout();
+  }
+}
+
+setUnauthorizedHandler(logout);
+setHistoryRefreshHandler(refreshAll);
+setModalRefreshHandler(refreshAll);
+bindModalEvents();
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.token && !state.isTimerActionInFlight) {
+    refreshAll().catch(() => {});
+  }
+});
+
+window.addEventListener('focus', () => {
+  if (state.token && !state.isTimerActionInFlight) {
+    refreshAll().catch(() => {});
+  }
+});
+
+if (dom.loadMoreHistoryBtn) {
+  dom.loadMoreHistoryBtn.addEventListener('click', loadMoreHistoryDays);
+}
+
+dom.tabTimerBtn.addEventListener('click', () => switchTab('timer'));
+dom.tabStatsBtn.addEventListener('click', () => switchTab('stats'));
+
+if (dom.prevWeekBtn) {
+  dom.prevWeekBtn.addEventListener('click', () => {
+    state.weekOffset -= 1;
+    renderStats(state.cachedSessions);
+  });
+}
+
+if (dom.nextWeekBtn) {
+  dom.nextWeekBtn.addEventListener('click', () => {
+    if (state.weekOffset < 0) {
+      state.weekOffset += 1;
+      renderStats(state.cachedSessions);
+    }
+  });
+}
+
+document.getElementById('login-btn').addEventListener('click', () => handleAuth('login'));
+document.getElementById('register-btn').addEventListener('click', () => handleAuth('register'));
+document.getElementById('logout-btn').addEventListener('click', logout);
+document.getElementById('add-record-btn').addEventListener('click', openAddModal);
+document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
+
+dom.workBtn.addEventListener('click', () => {
+  requestNotificationPermissionIfNeeded();
+  runTimerAction(() => apiRequest('/timer/work', 'POST'), refreshAll);
+});
+
+dom.breakBtn.addEventListener('click', () => {
+  requestNotificationPermissionIfNeeded();
+  runTimerAction(() => apiRequest('/timer/break', 'POST'), refreshAll);
+});
+
+dom.stopBtn.addEventListener('click', () => {
+  runTimerAction(() => apiRequest('/timer/stop', 'POST'), refreshAll);
+});
+
+populateTimezoneOptions();
+initApp();
