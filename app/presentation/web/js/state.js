@@ -70,6 +70,7 @@ export const dom = {
   settingsModal: document.getElementById('settings-modal'),
   setWorkTimeInput: document.getElementById('set-work-time'),
   setBreakTimeInput: document.getElementById('set-break-time'),
+  setTotalHint: document.getElementById('set-total-hint'),
   setTimezoneInput: document.getElementById('set-timezone'),
   setTimezoneAutoInput: document.getElementById('set-timezone-auto'),
   settingsError: document.getElementById('settings-error'),

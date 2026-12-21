@@ -17,10 +17,18 @@ export function setModalRefreshHandler(fn) {
   onRefresh = fn;
 }
 
+function updateSettingsTotalHint() {
+  if (!dom.setTotalHint) return;
+  const workMins = dom.setWorkTimeInput.value ? timeInputToMinutes(dom.setWorkTimeInput.value) : 0;
+  const breakMins = dom.setBreakTimeInput.value ? timeInputToMinutes(dom.setBreakTimeInput.value) : 0;
+  dom.setTotalHint.textContent = `Итого за день: ${minutesToTimeInput(workMins + breakMins)}`;
+}
+
 export function openSettingsModal() {
   dom.settingsError.textContent = '';
   dom.setWorkTimeInput.value = minutesToTimeInput(state.userSettings.default_work_minutes);
   dom.setBreakTimeInput.value = minutesToTimeInput(state.userSettings.default_break_minutes);
+  updateSettingsTotalHint();
 
   const checkboxes = document.querySelectorAll('#set-weekends input[type="checkbox"]');
   checkboxes.forEach(cb => {
@@ -155,6 +163,25 @@ export function bindModalEvents() {
       await onRefresh();
     } catch (err) {
       dom.dayNormError.textContent = err.message;
+    }
+  });
+
+  dom.setWorkTimeInput.addEventListener('input', updateSettingsTotalHint);
+  dom.setBreakTimeInput.addEventListener('input', updateSettingsTotalHint);
+
+  [dom.editModal, dom.settingsModal, dom.dayNormModal].forEach(modalEl => {
+    modalEl.addEventListener('click', (e) => {
+      if (e.target === modalEl) {
+        modalEl.classList.add('hidden');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      dom.editModal.classList.add('hidden');
+      dom.settingsModal.classList.add('hidden');
+      dom.dayNormModal.classList.add('hidden');
     }
   });
 }

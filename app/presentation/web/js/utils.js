@@ -102,13 +102,28 @@ export function getBrowserTimezone() {
   }
 }
 
+function formatTimezoneLabel(tzName) {
+  if (tzName === 'UTC') return 'UTC (UTC+00:00)';
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tzName,
+      timeZoneName: 'shortOffset'
+    }).formatToParts(new Date());
+    const offsetPart = parts.find(p => p.type === 'timeZoneName')?.value || '';
+    const normalized = offsetPart.replace('GMT', 'UTC');
+    return normalized ? `${tzName} (${normalized})` : tzName;
+  } catch (err) {
+    return tzName;
+  }
+}
+
 export function ensureTimezoneOption(tzValue) {
   if (!dom.setTimezoneInput || !tzValue) return;
   const exists = Array.from(dom.setTimezoneInput.options).some(opt => opt.value === tzValue);
   if (!exists) {
     const option = document.createElement('option');
     option.value = tzValue;
-    option.textContent = tzValue;
+    option.textContent = formatTimezoneLabel(tzValue);
     dom.setTimezoneInput.appendChild(option);
   }
   dom.setTimezoneInput.value = tzValue;
@@ -131,7 +146,7 @@ export function populateTimezoneOptions() {
   names.forEach(name => {
     const option = document.createElement('option');
     option.value = name;
-    option.textContent = name;
+    option.textContent = formatTimezoneLabel(name);
     dom.setTimezoneInput.appendChild(option);
   });
 }

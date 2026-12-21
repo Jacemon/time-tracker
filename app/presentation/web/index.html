@@ -187,24 +187,27 @@
     <div class="modal-content card">
       <h3>Настройки нормы</h3>
       <div id="settings-error" class="error-msg"></div>
-      <div class="form-group">
-        <label for="set-work-time">Норма работы в день (ЧЧ:ММ)</label>
-        <input type="time" id="set-work-time">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="set-work-time">Работа в день</label>
+          <input type="time" id="set-work-time">
+        </div>
+        <div class="form-group">
+          <label for="set-break-time">Перерывы в день</label>
+          <input type="time" id="set-break-time">
+        </div>
       </div>
-      <div class="form-group">
-        <label for="set-break-time">Норма перерывов в день (ЧЧ:ММ)</label>
-        <input type="time" id="set-break-time">
-      </div>
+      <div id="set-total-hint" class="form-hint">Итого за день: 08:40</div>
       <div class="form-group">
         <label>Выходные дни недели</label>
-        <div id="set-weekends" class="checkbox-group">
-          <label><input type="checkbox" value="0"> Пн</label>
-          <label><input type="checkbox" value="1"> Вт</label>
-          <label><input type="checkbox" value="2"> Ср</label>
-          <label><input type="checkbox" value="3"> Чт</label>
-          <label><input type="checkbox" value="4"> Пт</label>
-          <label><input type="checkbox" value="5"> Сб</label>
-          <label><input type="checkbox" value="6"> Вс</label>
+        <div id="set-weekends" class="weekend-pills">
+          <label class="day-pill"><input type="checkbox" value="0"><span>Пн</span></label>
+          <label class="day-pill"><input type="checkbox" value="1"><span>Вт</span></label>
+          <label class="day-pill"><input type="checkbox" value="2"><span>Ср</span></label>
+          <label class="day-pill"><input type="checkbox" value="3"><span>Чт</span></label>
+          <label class="day-pill"><input type="checkbox" value="4"><span>Пт</span></label>
+          <label class="day-pill"><input type="checkbox" value="5"><span>Сб</span></label>
+          <label class="day-pill"><input type="checkbox" value="6"><span>Вс</span></label>
         </div>
       </div>
       <div class="form-group">
