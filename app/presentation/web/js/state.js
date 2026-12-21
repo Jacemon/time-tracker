@@ -78,5 +78,9 @@ export const dom = {
   dayNormTitle: document.getElementById('day-norm-title'),
   dayWorkTimeInput: document.getElementById('day-work-time'),
   dayBreakTimeInput: document.getElementById('day-break-time'),
-  dayNormError: document.getElementById('day-norm-error')
+  dayNormError: document.getElementById('day-norm-error'),
+  exportModal: document.getElementById('export-modal'),
+  exportFromDateInput: document.getElementById('export-from-date'),
+  exportToDateInput: document.getElementById('export-to-date'),
+  exportError: document.getElementById('export-error')
 };

@@ -12,6 +12,7 @@ import {
 import {
   openSettingsModal,
   openAddModal,
+  openExportModal,
   bindModalEvents,
   setModalRefreshHandler
 } from './modals.js';
@@ -178,6 +179,7 @@ document.getElementById('register-btn').addEventListener('click', () => handleAu
 document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('add-record-btn').addEventListener('click', openAddModal);
 document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
+document.getElementById('open-export-btn').addEventListener('click', openExportModal);
 
 dom.workBtn.addEventListener('click', () => {
   requestNotificationPermissionIfNeeded();

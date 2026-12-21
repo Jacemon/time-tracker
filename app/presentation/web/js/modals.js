@@ -1,5 +1,6 @@
 import { state, dom } from './state.js';
 import { apiRequest } from './api.js';
+import { exportSessionsToCsv } from './export.js';
 import {
   minutesToTimeInput,
   timeInputToMinutes,
@@ -77,6 +78,53 @@ export function openEditModal(session) {
   dom.editEndInput.value = session.end_time ? toLocalInputString(session.end_time) : '';
   dom.editEndInput.disabled = !session.end_time;
   dom.editModal.classList.remove('hidden');
+}
+
+function applyExportPreset(preset) {
+  const now = new Date();
+  if (preset === 'current-month') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    dom.exportFromDateInput.value = getDateKey(firstDay);
+    dom.exportToDateInput.value = getDateKey(lastDay);
+    return;
+  }
+  if (preset === 'prev-month') {
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth(), 0);
+    dom.exportFromDateInput.value = getDateKey(firstDay);
+    dom.exportToDateInput.value = getDateKey(lastDay);
+    return;
+  }
+  if (preset === 'all-time') {
+    if (state.cachedSessions.length === 0) {
+      const todayKey = getDateKey(now);
+      dom.exportFromDateInput.value = todayKey;
+      dom.exportToDateInput.value = todayKey;
+      return;
+    }
+    let minMs = Infinity;
+    state.cachedSessions.forEach(s => {
+      const ms = new Date(s.start_time).getTime();
+      if (ms < minMs) minMs = ms;
+    });
+    dom.exportFromDateInput.value = getDateKey(new Date(minMs));
+    dom.exportToDateInput.value = getDateKey(now);
+  }
+}
+
+export function openExportModal() {
+  dom.exportError.textContent = '';
+  if (state.selectedSplitMonthKey) {
+    const [yStr, mStr] = state.selectedSplitMonthKey.split('-');
+    const year = parseInt(yStr, 10);
+    const monthIndex = parseInt(mStr, 10) - 1;
+    dom.exportFromDateInput.value = getDateKey(new Date(year, monthIndex, 1));
+    dom.exportToDateInput.value = getDateKey(new Date(year, monthIndex + 1, 0));
+  } else {
+    applyExportPreset('current-month');
+  }
+  dom.exportModal.classList.remove('hidden');
 }
 
 export function bindModalEvents() {
@@ -168,6 +216,40 @@ export function bindModalEvents() {
 
   dom.setWorkTimeInput.addEventListener('input', updateSettingsTotalHint);
   dom.setBreakTimeInput.addEventListener('input', updateSettingsTotalHint);
+
+  document.getElementById('cancel-export-btn').addEventListener('click', () => {
+    dom.exportModal.classList.add('hidden');
+  });
+
+  document.querySelectorAll('#export-modal [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dom.exportError.textContent = '';
+      applyExportPreset(btn.dataset.preset);
+    });
+  });
+
+  document.getElementById('download-csv-btn').addEventListener('click', () => {
+    dom.exportError.textContent = '';
+    const fromDate = dom.exportFromDateInput.value;
+    const toDate = dom.exportToDateInput.value;
+    if (!fromDate || !toDate) {
+      dom.exportError.textContent = 'Укажите обе даты периода';
+      return;
+    }
+    if (fromDate > toDate) {
+      dom.exportError.textContent = 'Дата начала не может быть позже даты окончания';
+      return;
+    }
+    const modeInput = document.querySelector('input[name="export-mode"]:checked');
+    const mode = modeInput ? modeInput.value : 'summary';
+
+    try {
+      exportSessionsToCsv({ fromDate, toDate, mode });
+      dom.exportModal.classList.add('hidden');
+    } catch (err) {
+      dom.exportError.textContent = err.message;
+    }
+  });
 
   [dom.editModal, dom.settingsModal, dom.dayNormModal].forEach(modalEl => {
     modalEl.addEventListener('click', (e) => {

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=17">
+  <link rel="manifest" href="/static/manifest.json?v=18">
   <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
-  <link rel="stylesheet" href="/static/style.css?v=17">
+  <link rel="stylesheet" href="/static/style.css?v=18">
 </head>
 <body>
   <div class="container">
@@ -153,6 +153,11 @@
             <span>Дней с активностью: <strong id="stat-month-days">0</strong></span>
           </div>
         </div>
+
+        <button id="open-export-btn" class="secondary export-trigger-btn" type="button">
+          <img src="/static/icons/download.svg" class="icon" alt="">
+          <span>Экспорт в CSV</span>
+        </button>
       </section>
     </div>
   </div>
@@ -243,7 +248,43 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=17"></script>
+  <div id="export-modal" class="modal hidden">
+    <div class="modal-content card">
+      <h3>Экспорт в CSV</h3>
+      <div id="export-error" class="error-msg"></div>
+      <div class="export-presets">
+        <button type="button" class="secondary small-btn" data-preset="current-month">Этот месяц</button>
+        <button type="button" class="secondary small-btn" data-preset="prev-month">Прошлый месяц</button>
+        <button type="button" class="secondary small-btn" data-preset="all-time">Всё время</button>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="export-from-date">С даты</label>
+          <input type="date" id="export-from-date">
+        </div>
+        <div class="form-group">
+          <label for="export-to-date">По дату</label>
+          <input type="date" id="export-to-date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Формат отчёта</label>
+        <div class="export-mode-pills">
+          <label class="mode-pill"><input type="radio" name="export-mode" value="summary" checked><span>Сводка по дням</span></label>
+          <label class="mode-pill"><input type="radio" name="export-mode" value="detailed"><span>Все сессии</span></label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="cancel-export-btn" class="secondary">Отмена</button>
+        <button id="download-csv-btn" class="primary">
+          <img src="/static/icons/download.svg" class="icon" alt="">
+          <span>Скачать CSV</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/main.js?v=18"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
