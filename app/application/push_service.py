@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from pywebpush import WebPushException, webpush
 
-from app.domain.entities import PushSubscription
+from app.domain.entities import PushSubscription, SessionType
 from app.domain.repositories import (
   IPushSubscriptionRepository,
   ISessionRepository,
@@ -186,18 +186,26 @@ class PushService:
         continue
 
       sessions = await s_repo.get_user_sessions(uid)
-      total_sec = 0
+      work_sec = 0
+      break_sec = 0
       for sess in sessions:
         s_start = max(sess.start_time, day_start_utc)
         s_end = min(sess.end_time or now_utc, day_end_utc)
         if s_end > s_start:
-          total_sec += int((s_end - s_start).total_seconds())
+          dur = int((s_end - s_start).total_seconds())
+          if sess.session_type == SessionType.WORK:
+            work_sec += dur
+          else:
+            break_sec += dur
 
-      if total_sec >= total_norm_sec:
+      counted_break_sec = min(break_sec, break_min * 60)
+      effective_total_sec = work_sec + counted_break_sec
+
+      if effective_total_sec >= total_norm_sec:
         delivered = await self.send_to_user(
           user_id=uid,
           title="Time Tracker: норма выполнена",
-          body=f"Вы отработали {self._format_hms(total_sec)}. Можно завершать рабочий день.",
+          body=f"Вы отработали {self._format_hms(effective_total_sec)}. Можно завершать рабочий день.",
           url="/",
           tag=f"daily-norm-{local_date_str}",
         )

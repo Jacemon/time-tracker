@@ -124,3 +124,36 @@ async def test_notify_completed_norms_sends_once_per_day(monkeypatch):
   _set_now(monkeypatch, t2)
   assert await service.notify_completed_norms() == 0
   assert len(calls) == 1
+
+@pytest.mark.asyncio
+async def test_notify_completed_norms_ignores_excess_break_time(monkeypatch):
+  _set_vapid(monkeypatch)
+  t_start = datetime(2026, 11, 27, 10, 0, 0, tzinfo=timezone.utc)
+  t_break_end = datetime(2026, 11, 27, 10, 25, 0, tzinfo=timezone.utc)
+
+  sub_repo = FakePushSubscriptionRepository([
+    PushSubscription(id=1, user_id=1, endpoint="https://example.com", p256dh="k", auth="a")
+  ])
+  # Перерыв 25 мин при норме 20 мин + активная работа с 10:25
+  session_repo = FakeSessionRepository([
+    TimeSession(id=1, user_id=1, session_type=SessionType.BREAK, start_time=t_start, end_time=t_break_end),
+    TimeSession(id=2, user_id=1, session_type=SessionType.WORK, start_time=t_break_end, end_time=None),
+  ])
+  settings_repo = FakeSettingsRepository(
+    settings_by_user={1: UserSettings(user_id=1, timezone="UTC")},
+    norms=[DailyNorm(id=1, user_id=1, date_str="2026-11-27", work_minutes=60, break_minutes=20)]
+  )
+
+  calls = []
+  monkeypatch.setattr(push_service_module, "webpush", lambda *args, **kwargs: calls.append(args))
+  service = PushService(sub_repo, session_repo, settings_repo)
+
+  # В 11:20 суммарно прошло 80 минут (25 перерыв + 55 работа), но лишние 5 мин перерыва не засчитываются
+  _set_now(monkeypatch, datetime(2026, 11, 27, 11, 20, 0, tzinfo=timezone.utc))
+  assert await service.notify_completed_norms() == 0
+  assert len(calls) == 0
+
+  # В 11:25 работа достигла 60 минут (эффективно 60 + 20 = 80 мин) — уведомление уходит
+  _set_now(monkeypatch, datetime(2026, 11, 27, 11, 25, 0, tzinfo=timezone.utc))
+  assert await service.notify_completed_norms() == 1
+  assert len(calls) == 1
