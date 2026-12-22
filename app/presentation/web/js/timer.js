@@ -5,7 +5,8 @@ import {
   formatSignedDuration,
   getDateKey,
   getNormForDate,
-  renderTimelineTrack
+  renderTimelineTrack,
+  calculateDayBalanceMs
 } from './utils.js';
 import { handleNormNotificationState } from './notifications.js';
 import { renderStats } from './history.js';
@@ -25,12 +26,16 @@ export function renderSummary(elapsedSeconds = 0) {
   const workLimitSec = todayNorm.work_minutes * 60;
   const breakLimitSec = todayNorm.break_minutes * 60;
   const totalNormSec = workLimitSec + breakLimitSec;
-  const remainingSec = Math.max(0, totalNormSec - currentTotal);
+
+  const countedBreakSec = Math.min(currentBreak, breakLimitSec);
+  const effectiveTotalSec = currentWork + countedBreakSec;
+  const excessBreakSec = Math.max(0, currentBreak - breakLimitSec);
+  const remainingSec = Math.max(0, totalNormSec - effectiveTotalSec);
 
   dom.todayRemainingDisplay.textContent = formatDuration(remainingSec * 1000);
   dom.todayRemainingDisplay.classList.toggle('balance-pos', totalNormSec > 0 && remainingSec === 0);
 
-  handleNormNotificationState(nowDate, totalNormSec, remainingSec, currentTotal);
+  handleNormNotificationState(nowDate, totalNormSec, remainingSec, effectiveTotalSec);
 
   if (totalNormSec === 0) {
     dom.estimatedLeaveDisplay.textContent = t('leaveWeekend');
@@ -40,7 +45,7 @@ export function renderSummary(elapsedSeconds = 0) {
     dom.estimatedLeaveDisplay.className = 'leave-value done';
   } else {
     const leaveBase = state.todayStartTime ? state.todayStartTime.getTime() : Date.now();
-    const leaveDate = new Date(leaveBase + totalNormSec * 1000);
+    const leaveDate = new Date(leaveBase + (totalNormSec + excessBreakSec) * 1000);
     dom.estimatedLeaveDisplay.textContent = leaveDate.toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit'
@@ -62,7 +67,7 @@ export function renderSummary(elapsedSeconds = 0) {
   }
 
   const totalPct = totalNormSec > 0
-    ? Math.round((currentTotal / totalNormSec) * 100)
+    ? Math.round((effectiveTotalSec / totalNormSec) * 100)
     : (currentTotal > 0 ? 100 : 0);
   dom.todayProgressText.textContent = `${totalPct}%`;
 
@@ -75,7 +80,7 @@ export function renderSummary(elapsedSeconds = 0) {
   renderTimelineTrack(dom.todayProgressTrack, todaySessions, totalNormSec, nowMs);
 
   if (state.liveDayHeaderStatsEl) {
-    const balanceMs = (currentTotal - totalNormSec) * 1000;
+    const balanceMs = calculateDayBalanceMs(currentWork * 1000, currentBreak * 1000, todayNorm);
     const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
     state.liveDayHeaderStatsEl.innerHTML = `
       <span class="work-text">${t('shortWork')}: ${formatDuration(currentWork * 1000)}</span>

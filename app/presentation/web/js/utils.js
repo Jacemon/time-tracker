@@ -175,3 +175,11 @@ export function renderTimelineTrack(trackEl, sessions, normSec, nowMs = Date.now
 
   trackEl.appendChild(fragment);
 }
+
+export function calculateDayBalanceMs(workMs, breakMs, norm) {
+  const workNormMs = norm.work_minutes * 60000;
+  const breakNormMs = norm.break_minutes * 60000;
+  const totalNormMs = workNormMs + breakNormMs;
+  const countedBreakMs = Math.min(breakMs, breakNormMs);
+  return (workMs + countedBreakMs) - totalNormMs;
+}

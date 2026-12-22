@@ -9,7 +9,8 @@ import {
   getNormForDate,
   formatDayHeader,
   formatWeekRange,
-  renderTimelineTrack
+  renderTimelineTrack,
+  calculateDayBalanceMs
 } from './utils.js';
 import { openDayNormModal, openEditModal } from './modals.js';
 import { t, getLocale } from './i18n.js';
@@ -219,17 +220,21 @@ export function renderStats(sessions) {
       if (!monthActiveDaysMap.has(key)) {
         monthActiveDaysMap.set(key, {
           date: new Date(start.getFullYear(), start.getMonth(), start.getDate()),
-          totalMs: 0
+          workMs: 0,
+          breakMs: 0
         });
       }
-      monthActiveDaysMap.get(key).totalMs += diff;
+      const mDay = monthActiveDaysMap.get(key);
       if (s.session_type === 'WORK') {
+        mDay.workMs += diff;
         monthWorkMs += diff;
       } else {
+        mDay.breakMs += diff;
         monthBreakMs += diff;
       }
     }
   });
+
   let weekBalanceMs = 0;
   let weekWorkNormMs = 0;
   let weekBreakNormMs = 0;
@@ -238,8 +243,7 @@ export function renderStats(sessions) {
     const actualMs = item.workMs + item.breakMs;
     if (actualMs > 0) {
       const norm = getNormForDate(item.date);
-      const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
-      weekBalanceMs += (actualMs - normMs);
+      weekBalanceMs += calculateDayBalanceMs(item.workMs, item.breakMs, norm);
       weekWorkNormMs += norm.work_minutes * 60000;
       weekBreakNormMs += norm.break_minutes * 60000;
     }
@@ -250,8 +254,7 @@ export function renderStats(sessions) {
   let monthBreakNormMs = 0;
   monthActiveDaysMap.forEach(item => {
     const norm = getNormForDate(item.date);
-    const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
-    monthBalanceMs += (item.totalMs - normMs);
+    monthBalanceMs += calculateDayBalanceMs(item.workMs, item.breakMs, norm);
     monthWorkNormMs += norm.work_minutes * 60000;
     monthBreakNormMs += norm.break_minutes * 60000;
   });
@@ -360,7 +363,7 @@ function createDayCardElement(group, todayKey) {
   const totalMs = group.workMs + group.breakMs;
   const norm = getNormForDate(group.date);
   const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
-  const balanceMs = totalMs - normMs;
+  const balanceMs = calculateDayBalanceMs(group.workMs, group.breakMs, norm);
   const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
 
   const statsDiv = document.createElement('div');

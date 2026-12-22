@@ -154,17 +154,21 @@ setHistoryRefreshHandler(refreshAll);
 setModalRefreshHandler(refreshAll);
 bindModalEvents();
 
+function handleAppWakeUp() {
+  if (!state.token || state.isTimerActionInFlight) return;
+  clearInterval(state.timerInterval);
+  refreshAll().catch(() => {});
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && state.token && !state.isTimerActionInFlight) {
-    refreshAll().catch(() => {});
+  if (document.hidden) {
+    clearInterval(state.timerInterval);
+    return;
   }
+  handleAppWakeUp();
 });
 
-window.addEventListener('focus', () => {
-  if (state.token && !state.isTimerActionInFlight) {
-    refreshAll().catch(() => {});
-  }
-});
+window.addEventListener('focus', handleAppWakeUp);
 
 if (dom.loadMoreHistoryBtn) {
   dom.loadMoreHistoryBtn.addEventListener('click', loadMoreHistoryDays);

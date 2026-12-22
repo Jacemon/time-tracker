@@ -1,5 +1,11 @@
 import { state } from './state.js';
-import { formatDuration, formatSignedDuration, getDateKey, getNormForDate } from './utils.js';
+import {
+  formatDuration,
+  formatSignedDuration,
+  getDateKey,
+  getNormForDate,
+  calculateDayBalanceMs
+} from './utils.js';
 import { t, getLocale } from './i18n.js';
 
 function formatHoursDecimal(ms) {
@@ -87,7 +93,7 @@ function buildDailySummaryRows(items) {
     const totalMs = day.workMs + day.breakMs;
     const norm = getNormForDate(day.date);
     const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
-    const balanceMs = totalMs - normMs;
+    const balanceMs = calculateDayBalanceMs(day.workMs, day.breakMs, norm);
 
     totalWorkMs += day.workMs;
     totalBreakMs += day.breakMs;
