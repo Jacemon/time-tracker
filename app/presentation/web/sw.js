@@ -25,8 +25,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/static/icon.svg?v=25',
-    badge: '/static/icon.svg?v=25',
+    icon: '/static/icon.svg?v=26',
+    badge: '/static/icon.svg?v=26',
     tag: payload.tag,
     data: { url: payload.url || '/' }
   };
