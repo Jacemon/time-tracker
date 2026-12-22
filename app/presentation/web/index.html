@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=21">
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=2">
-  <link rel="stylesheet" href="/static/style.css?v=21">
+  <link rel="manifest" href="/static/manifest.json?v=23">
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=23">
+  <link rel="stylesheet" href="/static/style.css?v=23">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -201,12 +201,20 @@
       <div id="settings-error" class="error-msg"></div>
       <div class="form-row-2">
         <div class="form-group">
-          <label for="set-work-time" data-i18n="fieldWorkPerDay">Работа в день</label>
-          <input type="time" id="set-work-time">
+          <label for="set-work-hours" data-i18n="fieldWorkPerDay">Работа в день</label>
+          <div class="duration-inputs">
+            <input type="number" id="set-work-hours" min="0" max="24" inputmode="numeric" placeholder="08">
+            <span class="duration-sep">:</span>
+            <input type="number" id="set-work-minutes" min="0" max="59" inputmode="numeric" placeholder="00">
+          </div>
         </div>
         <div class="form-group">
-          <label for="set-break-time" data-i18n="fieldBreakPerDay">Перерывы в день</label>
-          <input type="time" id="set-break-time">
+          <label for="set-break-hours" data-i18n="fieldBreakPerDay">Перерывы в день</label>
+          <div class="duration-inputs">
+            <input type="number" id="set-break-hours" min="0" max="24" inputmode="numeric" placeholder="00">
+            <span class="duration-sep">:</span>
+            <input type="number" id="set-break-minutes" min="0" max="59" inputmode="numeric" placeholder="40">
+          </div>
         </div>
       </div>
       <div id="set-total-hint" class="form-hint">Итого за день: 08:40</div>
@@ -247,13 +255,23 @@
     <div class="modal-content card">
       <h3 id="day-norm-title" data-i18n="modalDayNormTitle">Норма на день</h3>
       <div id="day-norm-error" class="error-msg"></div>
-      <div class="form-group">
-        <label for="day-work-time" data-i18n="fieldWorkNorm">Норма работы (ЧЧ:ММ)</label>
-        <input type="time" id="day-work-time">
-      </div>
-      <div class="form-group">
-        <label for="day-break-time" data-i18n="fieldBreakNorm">Норма перерывов (ЧЧ:ММ)</label>
-        <input type="time" id="day-break-time">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="day-work-hours" data-i18n="fieldWorkNorm">Норма работы (ЧЧ:ММ)</label>
+          <div class="duration-inputs">
+            <input type="number" id="day-work-hours" min="0" max="24" inputmode="numeric" placeholder="08">
+            <span class="duration-sep">:</span>
+            <input type="number" id="day-work-minutes" min="0" max="59" inputmode="numeric" placeholder="00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="day-break-hours" data-i18n="fieldBreakNorm">Норма перерывов (ЧЧ:ММ)</label>
+          <div class="duration-inputs">
+            <input type="number" id="day-break-hours" min="0" max="24" inputmode="numeric" placeholder="00">
+            <span class="duration-sep">:</span>
+            <input type="number" id="day-break-minutes" min="0" max="59" inputmode="numeric" placeholder="40">
+          </div>
+        </div>
       </div>
       <div class="modal-actions">
         <button id="cancel-day-norm-btn" class="secondary" data-i18n="btnCancel">Отмена</button>
@@ -298,7 +316,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=22"></script>
+  <script type="module" src="/static/js/main.js?v=23"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

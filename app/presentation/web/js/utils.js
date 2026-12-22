@@ -37,11 +37,6 @@ export function minutesToTimeInput(mins) {
   return `${h}:${m}`;
 }
 
-export function timeInputToMinutes(val) {
-  const parts = val.split(':');
-  return parseInt(parts.at(0), 10) * 60 + parseInt(parts.at(1), 10);
-}
-
 export function getDateKey(dateObj) {
   const y = dateObj.getFullYear();
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');

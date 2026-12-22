@@ -4,7 +4,6 @@ import { exportSessionsToCsv } from './export.js';
 import { t, getLang, setLang } from './i18n.js';
 import {
   minutesToTimeInput,
-  timeInputToMinutes,
   getDateKey,
   getNormForDate,
   toLocalInputString,
@@ -19,10 +18,26 @@ export function setModalRefreshHandler(fn) {
   onRefresh = fn;
 }
 
+function setDurationInputs(hoursEl, minutesEl, totalMinutes) {
+  const safeTotal = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  const h = Math.floor(safeTotal / 60);
+  const m = safeTotal % 60;
+  hoursEl.value = String(h).padStart(2, '0');
+  minutesEl.value = String(m).padStart(2, '0');
+}
+
+function readDurationInputs(hoursEl, minutesEl) {
+  const rawH = parseInt(hoursEl.value, 10);
+  const rawM = parseInt(minutesEl.value, 10);
+  const h = Number.isFinite(rawH) ? Math.min(24, Math.max(0, rawH)) : 0;
+  const m = Number.isFinite(rawM) ? Math.min(59, Math.max(0, rawM)) : 0;
+  return h * 60 + m;
+}
+
 function updateSettingsTotalHint() {
   if (!dom.setTotalHint) return;
-  const workMins = dom.setWorkTimeInput.value ? timeInputToMinutes(dom.setWorkTimeInput.value) : 0;
-  const breakMins = dom.setBreakTimeInput.value ? timeInputToMinutes(dom.setBreakTimeInput.value) : 0;
+  const workMins = readDurationInputs(dom.setWorkHoursInput, dom.setWorkMinutesInput);
+  const breakMins = readDurationInputs(dom.setBreakHoursInput, dom.setBreakMinutesInput);
   dom.setTotalHint.textContent = t('totalPerDayHint', {
     time: minutesToTimeInput(workMins + breakMins)
   });
@@ -30,8 +45,8 @@ function updateSettingsTotalHint() {
 
 export function openSettingsModal() {
   dom.settingsError.textContent = '';
-  dom.setWorkTimeInput.value = minutesToTimeInput(state.userSettings.default_work_minutes);
-  dom.setBreakTimeInput.value = minutesToTimeInput(state.userSettings.default_break_minutes);
+  setDurationInputs(dom.setWorkHoursInput, dom.setWorkMinutesInput, state.userSettings.default_work_minutes);
+  setDurationInputs(dom.setBreakHoursInput, dom.setBreakMinutesInput, state.userSettings.default_break_minutes);
   updateSettingsTotalHint();
 
   const checkboxes = document.querySelectorAll('#set-weekends input[type="checkbox"]');
@@ -59,8 +74,8 @@ export function openDayNormModal(dateObj) {
   dom.dayNormError.textContent = '';
   dom.dayNormTitle.textContent = t('modalDayNormForTitle', { day: formatDayHeader(dateObj) });
   const norm = getNormForDate(dateObj);
-  dom.dayWorkTimeInput.value = minutesToTimeInput(norm.work_minutes);
-  dom.dayBreakTimeInput.value = minutesToTimeInput(norm.break_minutes);
+  setDurationInputs(dom.dayWorkHoursInput, dom.dayWorkMinutesInput, norm.work_minutes);
+  setDurationInputs(dom.dayBreakHoursInput, dom.dayBreakMinutesInput, norm.break_minutes);
   dom.dayNormModal.classList.remove('hidden');
 }
 
@@ -199,8 +214,8 @@ export function bindModalEvents() {
       const checkboxes = document.querySelectorAll('#set-weekends input[type="checkbox"]:checked');
       const weekendDays = Array.from(checkboxes).map(cb => parseInt(cb.value, 10));
       const payload = {
-        default_work_minutes: timeInputToMinutes(dom.setWorkTimeInput.value),
-        default_break_minutes: timeInputToMinutes(dom.setBreakTimeInput.value),
+        default_work_minutes: readDurationInputs(dom.setWorkHoursInput, dom.setWorkMinutesInput),
+        default_break_minutes: readDurationInputs(dom.setBreakHoursInput, dom.setBreakMinutesInput),
         weekend_days: weekendDays,
         timezone: timezoneValue,
         timezone_auto: timezoneAuto
@@ -222,8 +237,8 @@ export function bindModalEvents() {
     try {
       const payload = {
         date_str: state.editingNormDateStr,
-        work_minutes: timeInputToMinutes(dom.dayWorkTimeInput.value),
-        break_minutes: timeInputToMinutes(dom.dayBreakTimeInput.value)
+        work_minutes: readDurationInputs(dom.dayWorkHoursInput, dom.dayWorkMinutesInput),
+        break_minutes: readDurationInputs(dom.dayBreakHoursInput, dom.dayBreakMinutesInput)
       };
       await apiRequest('/settings/daily-norms', 'PUT', payload);
       dom.dayNormModal.classList.add('hidden');
@@ -233,8 +248,12 @@ export function bindModalEvents() {
     }
   });
 
-  dom.setWorkTimeInput.addEventListener('input', updateSettingsTotalHint);
-  dom.setBreakTimeInput.addEventListener('input', updateSettingsTotalHint);
+  [
+    dom.setWorkHoursInput,
+    dom.setWorkMinutesInput,
+    dom.setBreakHoursInput,
+    dom.setBreakMinutesInput
+  ].forEach(el => el.addEventListener('input', updateSettingsTotalHint));
 
   document.getElementById('cancel-export-btn').addEventListener('click', () => {
     dom.exportModal.classList.add('hidden');
