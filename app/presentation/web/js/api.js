@@ -13,7 +13,12 @@ export async function apiRequest(url, method = 'GET', body = null, retries = 1) 
   if (state.token) {
     headers['Authorization'] = `Bearer ${state.token}`;
   }
-  const options = { method, headers, cache: 'no-store' };
+  const options = {
+    method,
+    headers,
+    cache: 'no-store',
+    keepalive: method !== 'GET'
+  };
   if (body) {
     options.body = JSON.stringify(body);
   }

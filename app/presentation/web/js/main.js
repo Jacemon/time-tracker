@@ -66,11 +66,19 @@ function switchTab(tab) {
 
 async function refreshAll() {
   if (!state.token) return;
-  await loadSettingsData();
-  const statusData = await apiRequest('/timer/status');
-  if (!state.token) return;
+  const gen = ++state.syncGeneration;
+
+  const [, statusData] = await Promise.all([
+    loadSettingsData(),
+    apiRequest('/timer/status')
+  ]);
+
+  if (!state.token || gen !== state.syncGeneration) return;
   setUIState(statusData ? statusData.active_session : null);
+
   await loadSummary();
+  if (!state.token || gen !== state.syncGeneration) return;
+
   await loadHistory(true);
 }
 
@@ -78,9 +86,12 @@ function startPeriodicSync() {
   clearInterval(state.syncInterval);
   state.syncInterval = setInterval(async () => {
     if (!state.token || document.hidden || state.isTimerActionInFlight) return;
+    const gen = state.syncGeneration;
     try {
       const statusData = await apiRequest('/timer/status');
-      if (!state.token) return;
+      if (!state.token || document.hidden || state.isTimerActionInFlight || gen !== state.syncGeneration) {
+        return;
+      }
       const serverSession = statusData ? statusData.active_session : null;
       const serverStartMs = serverSession ? new Date(serverSession.start_time).getTime() : null;
       const localStartMs = state.activeStartTime ? state.activeStartTime.getTime() : null;
@@ -89,7 +100,9 @@ function startPeriodicSync() {
       if (serverType !== state.activeType || serverStartMs !== localStartMs) {
         setUIState(serverSession);
         await loadSummary();
-        await loadHistory(false);
+        if (gen === state.syncGeneration) {
+          await loadHistory(false);
+        }
       } else if (state.activeType) {
         await loadSummary();
       }

@@ -87,12 +87,16 @@ export async function showNormCompletedNotification(totalSec) {
 }
 
 export function handleNormNotificationState(todayDate, totalNormSec, remainingSec, currentTotalSec) {
-  const storageKey = `norm_notified_${getDateKey(todayDate)}`;
+  const todayKey = getDateKey(todayDate);
+  const storageKey = `norm_notified_${todayKey}`;
   if (totalNormSec <= 0 || remainingSec > 0) {
     localStorage.removeItem(storageKey);
     return;
   }
-  if (!state.activeType) {
+  if (!state.activeType || !state.activeStartTime) {
+    return;
+  }
+  if (getDateKey(state.activeStartTime) !== todayKey) {
     return;
   }
   if (localStorage.getItem(storageKey) === '1') {

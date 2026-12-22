@@ -13,6 +13,7 @@ export const state = {
   editingNormDateStr: null,
   cachedSessions: [],
   isTimerActionInFlight: false,
+  syncGeneration: 0,
   weekOffset: 0,
   selectedSplitMonthKey: null,
   visibleDaysLimit: HISTORY_DAYS_PAGE_SIZE,
