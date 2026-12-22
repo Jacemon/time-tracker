@@ -123,6 +123,33 @@ function toggleLanguage() {
   });
 }
 
+async function tryTelegramAutoLogin() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || !tg.initData) {
+    return false;
+  }
+
+  tg.ready();
+  tg.expand();
+
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.classList.add('hidden');
+  }
+
+  try {
+    const data = await apiRequest('/telegram/auth', 'POST', { init_data: tg.initData });
+    if (data && data.access_token) {
+      state.token = data.access_token;
+      localStorage.setItem('token', state.token);
+      return true;
+    }
+  } catch (err) {
+    dom.authError.textContent = err.message;
+  }
+  return false;
+}
+
 async function initApp() {
   if (!state.token) {
     dom.authSection.classList.remove('hidden');
@@ -231,4 +258,6 @@ const authLangBtn = document.getElementById('auth-lang-btn');
 if (authLangBtn) authLangBtn.textContent = getLang().toUpperCase();
 
 populateTimezoneOptions();
-initApp();
+tryTelegramAutoLogin().finally(() => {
+  initApp();
+});

@@ -247,7 +247,7 @@ export function bindModalEvents() {
     });
   });
 
-  document.getElementById('download-csv-btn').addEventListener('click', () => {
+  document.getElementById('download-csv-btn').addEventListener('click', async () => {
     dom.exportError.textContent = '';
     const fromDate = dom.exportFromDateInput.value;
     const toDate = dom.exportToDateInput.value;
@@ -263,7 +263,7 @@ export function bindModalEvents() {
     const mode = modeInput ? modeInput.value : 'summary';
 
     try {
-      exportSessionsToCsv({ fromDate, toDate, mode });
+      await exportSessionsToCsv({ fromDate, toDate, mode });
       dom.exportModal.classList.add('hidden');
     } catch (err) {
       dom.exportError.textContent = err.message;

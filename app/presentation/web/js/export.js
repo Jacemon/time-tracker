@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { apiRequest } from './api.js';
 import {
   formatDuration,
   formatSignedDuration,
@@ -6,7 +7,7 @@ import {
   getNormForDate,
   calculateDayBalanceMs
 } from './utils.js';
-import { t, getLocale } from './i18n.js';
+import { t, getLocale, getLang } from './i18n.js';
 
 function formatHoursDecimal(ms) {
   return (ms / 3600000).toFixed(2).replace('.', ',');
@@ -162,7 +163,7 @@ function buildDetailedSessionRows(items) {
   return [header, ...dataRows, totalRow];
 }
 
-export function exportSessionsToCsv({ fromDate, toDate, mode }) {
+export async function exportSessionsToCsv({ fromDate, toDate, mode }) {
   const items = filterSessionsByDateRange(fromDate, toDate);
   if (items.length === 0) {
     throw new Error(t('errNoSessionsInRange'));
@@ -175,6 +176,23 @@ export function exportSessionsToCsv({ fromDate, toDate, mode }) {
   const csvContent = buildCsvContent(rows);
   const suffix = mode === 'detailed' ? 'sessions' : 'summary';
   const filename = `time-tracker_${suffix}_${fromDate}_${toDate}.csv`;
+
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData) {
+    await apiRequest('/telegram/export-csv', 'POST', {
+      filename,
+      csv_content: csvContent
+    });
+    const msg = getLang() === 'en'
+      ? 'CSV report has been sent to your Telegram bot chat.'
+      : 'Отчёт CSV отправлен в чат с ботом.';
+    if (typeof tg.showAlert === 'function') {
+      tg.showAlert(msg);
+    } else {
+      alert(msg);
+    }
+    return;
+  }
 
   triggerCsvDownload(csvContent, filename);
 }
