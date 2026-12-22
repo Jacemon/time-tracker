@@ -4,6 +4,10 @@ from app.domain.entities import DailyNorm, TimeSession, User, UserSettings, Push
 
 class IUserRepository(ABC):
   @abstractmethod
+  async def get_by_id(self, user_id: int) -> Optional[User]:
+    pass
+
+  @abstractmethod
   async def get_by_username(self, username: str) -> Optional[User]:
     pass
 
@@ -76,4 +80,15 @@ class IPushSubscriptionRepository(ABC):
 
   @abstractmethod
   async def get_by_user(self, user_id: int) -> List[PushSubscription]:
+    pass
+
+class INotificationChannel(ABC):
+  @abstractmethod
+  async def send_norm_completed(
+    self,
+    user: User,
+    effective_seconds: int,
+    norm_seconds: int,
+    date_str: str,
+  ) -> int:
     pass

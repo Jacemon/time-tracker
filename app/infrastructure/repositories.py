@@ -9,6 +9,13 @@ class PostgresUserRepository(IUserRepository):
   def __init__(self, db: AsyncSession):
     self.db = db
 
+  async def get_by_id(self, user_id: int) -> Optional[User]:
+    result = await self.db.execute(select(UserModel).where(UserModel.id == user_id))
+    model = result.scalar_one_or_none()
+    if not model:
+      return None
+    return User(id=model.id, username=model.username, hashed_password=model.hashed_password)
+
   async def get_by_username(self, username: str) -> Optional[User]:
     result = await self.db.execute(select(UserModel).where(UserModel.username == username))
     model = result.scalar_one_or_none()

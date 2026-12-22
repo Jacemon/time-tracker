@@ -4,33 +4,32 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from app.application.push_service import PushService
+from app.application.notification_service import NormNotificationService
 from app.infrastructure.database import Base, async_session_maker, engine
 from app.infrastructure import models
 from app.infrastructure.repositories import (
-  PostgresPushSubscriptionRepository,
   PostgresSessionRepository,
   PostgresSettingsRepository,
+  PostgresUserRepository,
 )
 from app.presentation.api.routers import auth_router, settings_router, timer_router
 from app.presentation.api.push_router import push_router
+from app.presentation.api.webpush_channel import WebPushNotificationChannel
+
+notification_service = NormNotificationService(
+  channels=[WebPushNotificationChannel()]
+)
 
 
 async def _push_norm_worker():
   while True:
     try:
       async with async_session_maker() as db:
+        user_repo = PostgresUserRepository(db)
         session_repo = PostgresSessionRepository(db)
         settings_repo = PostgresSettingsRepository(db)
-        subscription_repo = PostgresPushSubscriptionRepository(db)
-        service = PushService(
-          subscription_repo=subscription_repo,
-          session_repo=session_repo,
-          settings_repo=settings_repo,
-        )
-        user_ids = await session_repo.get_active_user_ids()
-        await service.notify_completed_norms(
-          user_ids=user_ids,
+        await notification_service.check_and_notify(
+          user_repo=user_repo,
           session_repo=session_repo,
           settings_repo=settings_repo,
         )

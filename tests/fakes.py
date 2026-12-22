@@ -27,6 +27,10 @@ class FakeUserRepository(IUserRepository):
       self._next_id = max(self._next_id, item.id + 1)
       self._users[item.id] = item
 
+  async def get_by_id(self, user_id: int) -> Optional[User]:
+    item = self._users.get(user_id)
+    return deepcopy(item) if item else None
+
   async def get_by_username(self, username: str) -> Optional[User]:
     for u in self._users.values():
       if u.username == username:
