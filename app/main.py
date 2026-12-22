@@ -72,13 +72,22 @@ app.include_router(telegram_router)
 
 app.mount("/static", StaticFiles(directory="app/presentation/web"), name="static")
 
+NO_CACHE_HEADERS = {"Cache-Control": "no-cache, no-store, must-revalidate"}
+
 @app.get("/sw.js")
 async def serve_sw():
-  return FileResponse("app/presentation/web/sw.js", media_type="application/javascript")
+  return FileResponse(
+    "app/presentation/web/sw.js",
+    media_type="application/javascript",
+    headers=NO_CACHE_HEADERS,
+  )
 
 @app.get("/")
 async def serve_web():
-  return FileResponse("app/presentation/web/index.html")
+  return FileResponse(
+    "app/presentation/web/index.html",
+    headers=NO_CACHE_HEADERS,
+  )
 
 @app.get("/health")
 async def health_check():
