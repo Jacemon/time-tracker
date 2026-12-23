@@ -1,9 +1,10 @@
 import asyncio
 import json
 import os
+import urllib.error
 import urllib.request
 import uuid
-from typing import Optional
+from typing import Any, Dict, Optional
 
 
 class TelegramBotClient:
@@ -23,8 +24,15 @@ class TelegramBotClient:
       headers={"Content-Type": "application/json"},
       method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-      return json.loads(resp.read().decode("utf-8"))
+    try:
+      with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+      raw = exc.read().decode("utf-8", errors="replace")
+      try:
+        return json.loads(raw)
+      except Exception:
+        return {"ok": False, "description": raw, "error_code": exc.code}
 
   def _post_document_sync(
     self,
@@ -66,14 +74,83 @@ class TelegramBotClient:
     with urllib.request.urlopen(req, timeout=20) as resp:
       return json.loads(resp.read().decode("utf-8"))
 
-  async def send_message(self, chat_id: int, text: str) -> bool:
+  async def send_message(
+    self,
+    chat_id: int,
+    text: str,
+    reply_markup: Optional[Dict[str, Any]] = None,
+    parse_mode: Optional[str] = None,
+  ) -> bool:
     if not self.is_configured:
       return False
-    res = await asyncio.to_thread(
-      self._post_json_sync,
-      "sendMessage",
-      {"chat_id": chat_id, "text": text},
+    payload: Dict[str, Any] = {"chat_id": chat_id, "text": text}
+    if reply_markup is not None:
+      payload["reply_markup"] = reply_markup
+    if parse_mode:
+      payload["parse_mode"] = parse_mode
+
+    res = await asyncio.to_thread(self._post_json_sync, "sendMessage", payload)
+    return bool(res.get("ok"))
+
+  async def edit_or_send_message(
+    self,
+    chat_id: int,
+    message_id: Optional[int],
+    text: str,
+    reply_markup: Optional[Dict[str, Any]] = None,
+    parse_mode: Optional[str] = None,
+  ) -> bool:
+    if not self.is_configured:
+      return False
+
+    if message_id is not None:
+      payload: Dict[str, Any] = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        "text": text,
+      }
+      if reply_markup is not None:
+        payload["reply_markup"] = reply_markup
+      if parse_mode:
+        payload["parse_mode"] = parse_mode
+
+      res = await asyncio.to_thread(self._post_json_sync, "editMessageText", payload)
+      if res.get("ok"):
+        return True
+      desc = str(res.get("description", "")).lower()
+      if "message is not modified" in desc:
+        return True
+
+    return await self.send_message(
+      chat_id=chat_id,
+      text=text,
+      reply_markup=reply_markup,
+      parse_mode=parse_mode,
     )
+
+  async def answer_callback_query(
+    self,
+    callback_query_id: str,
+    text: Optional[str] = None,
+  ) -> bool:
+    if not self.is_configured or not callback_query_id:
+      return False
+    payload: Dict[str, Any] = {"callback_query_id": callback_query_id}
+    if text:
+      payload["text"] = text
+    res = await asyncio.to_thread(self._post_json_sync, "answerCallbackQuery", payload)
+    return bool(res.get("ok"))
+
+  async def set_webhook(self, webhook_url: str, secret_token: Optional[str] = None) -> bool:
+    if not self.is_configured or not webhook_url:
+      return False
+    payload: Dict[str, Any] = {
+      "url": webhook_url,
+      "allowed_updates": ["message", "callback_query"],
+    }
+    if secret_token:
+      payload["secret_token"] = secret_token
+    res = await asyncio.to_thread(self._post_json_sync, "setWebhook", payload)
     return bool(res.get("ok"))
 
   async def send_csv_document(

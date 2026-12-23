@@ -11,7 +11,7 @@ from app.infrastructure.repositories import (
   PostgresSettingsRepository,
   PostgresUserRepository,
 )
-from app.presentation.telegram.setup import setup_telegram
+from app.presentation.telegram.setup import setup_telegram, start_telegram_webhook
 from app.presentation.web.setup import setup_web
 
 notification_service = NormNotificationService()
@@ -46,6 +46,7 @@ async def lifespan(app: FastAPI):
         "ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS timezone_auto BOOLEAN NOT NULL DEFAULT TRUE"
       ))
 
+  await start_telegram_webhook()
   worker_task = asyncio.create_task(_push_norm_worker())
   try:
     yield

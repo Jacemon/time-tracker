@@ -1,15 +1,24 @@
+import hmac
 import os
 import secrets
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.auth_service import AuthService
+from app.application.timer_service import TimerService
 from app.infrastructure.database import get_db
-from app.infrastructure.repositories import PostgresUserRepository
-from app.presentation.api.dependencies import get_auth_service, get_current_user_id
+from app.infrastructure.repositories import PostgresSettingsRepository, PostgresUserRepository
+from app.presentation.api.dependencies import (
+  get_auth_service,
+  get_current_user_id,
+  get_timer_service,
+)
 from app.presentation.api.schemas import TokenResponse
 from app.presentation.telegram.bot_client import TelegramBotClient
+from app.presentation.telegram.bot_handlers import handle_telegram_update
 from app.presentation.telegram.init_data import validate_telegram_init_data
 from app.presentation.telegram.telegram_channel import extract_telegram_chat_id
 
@@ -93,3 +102,36 @@ async def export_csv_to_telegram(
     )
 
   return {"status": "sent"}
+
+
+@telegram_router.post("/webhook")
+async def telegram_webhook(
+  update: Dict[str, Any],
+  x_telegram_bot_api_secret_token: Optional[str] = Header(default=None),
+  auth_service: AuthService = Depends(get_auth_service),
+  timer_service: TimerService = Depends(get_timer_service),
+  db: AsyncSession = Depends(get_db),
+):
+  expected_secret = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+  if expected_secret:
+    if not x_telegram_bot_api_secret_token or not hmac.compare_digest(
+      x_telegram_bot_api_secret_token, expected_secret
+    ):
+      raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Invalid webhook secret token",
+      )
+
+  bot_client = TelegramBotClient()
+  if not bot_client.is_configured:
+    return {"ok": True}
+
+  settings_repo = PostgresSettingsRepository(db)
+  await handle_telegram_update(
+    update=update,
+    bot_client=bot_client,
+    auth_service=auth_service,
+    timer_service=timer_service,
+    settings_repo=settings_repo,
+  )
+  return {"ok": True}

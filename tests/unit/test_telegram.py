@@ -3,17 +3,24 @@ import hmac
 import json
 import time
 from urllib.parse import urlencode
+from fastapi import HTTPException
 import pytest
 
 from app.application.auth_service import AuthService
-from app.domain.entities import User
+from app.application.timer_service import TimerService
+from app.domain.entities import SessionType, User
+from app.presentation.telegram.bot_handlers import handle_telegram_update
 from app.presentation.telegram.init_data import validate_telegram_init_data
-from app.presentation.telegram.router import TelegramAuthRequest, telegram_auth
+from app.presentation.telegram.router import (
+  TelegramAuthRequest,
+  telegram_auth,
+  telegram_webhook,
+)
 from app.presentation.telegram.telegram_channel import (
   TelegramNotificationChannel,
   extract_telegram_chat_id,
 )
-from tests.fakes import FakeUserRepository
+from tests.fakes import FakeSessionRepository, FakeSettingsRepository, FakeUserRepository
 
 
 def _build_signed_init_data(bot_token: str, user_payload: dict, auth_date: int) -> str:
@@ -27,6 +34,29 @@ def _build_signed_init_data(bot_token: str, user_payload: dict, auth_date: int) 
   sig = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
   params["hash"] = sig
   return urlencode(params)
+
+
+class FakeInteractiveBotClient:
+  is_configured = True
+
+  def __init__(self):
+    self.sent = []
+    self.edited = []
+    self.callbacks = []
+
+  async def send_message(self, chat_id: int, text: str, reply_markup=None, parse_mode=None) -> bool:
+    self.sent.append((chat_id, text, reply_markup))
+    return True
+
+  async def edit_or_send_message(
+    self, chat_id: int, message_id, text: str, reply_markup=None, parse_mode=None
+  ) -> bool:
+    self.edited.append((chat_id, message_id, text, reply_markup))
+    return True
+
+  async def answer_callback_query(self, callback_query_id: str, text=None) -> bool:
+    self.callbacks.append((callback_query_id, text))
+    return True
 
 
 def test_validate_telegram_init_data_success():
@@ -92,14 +122,146 @@ async def test_telegram_auth_auto_registers_and_reuses_user(monkeypatch):
   auth_service = AuthService(user_repo)
   raw_init = _build_signed_init_data(token, {"id": 777888999}, int(time.time()))
 
-  # Первый вход — автоматически создаётся пользователь tg_777888999
   res1 = await telegram_auth(TelegramAuthRequest(init_data=raw_init), auth_service=auth_service)
   assert res1.access_token
   created = await user_repo.get_by_username("tg_777888999")
   assert created is not None
 
-  # Повторный вход — переиспользуется тот же самый пользователь без дубля
   res2 = await telegram_auth(TelegramAuthRequest(init_data=raw_init), auth_service=auth_service)
   assert res2.access_token
   same_user = await user_repo.get_by_username("tg_777888999")
   assert same_user.id == created.id
+
+
+@pytest.mark.asyncio
+async def test_bot_handlers_start_and_inline_timer_controls(monkeypatch):
+  monkeypatch.setattr("app.presentation.telegram.bot_handlers._is_rate_limited", lambda uid: False)
+
+  user_repo = FakeUserRepository()
+  session_repo = FakeSessionRepository()
+  settings_repo = FakeSettingsRepository()
+  auth_service = AuthService(user_repo)
+  timer_service = TimerService(session_repo)
+  bot_client = FakeInteractiveBotClient()
+
+  # 1. /start в личном чате создаёт пользователя и присылает пульт
+  await handle_telegram_update(
+    update={
+      "update_id": 1001,
+      "message": {
+        "chat": {"id": 444555, "type": "private"},
+        "from": {"id": 444555},
+        "text": "/start",
+      },
+    },
+    bot_client=bot_client,
+    auth_service=auth_service,
+    timer_service=timer_service,
+    settings_repo=settings_repo,
+  )
+  assert len(bot_client.sent) == 1
+  assert "Не активно" in bot_client.sent[0][1]
+
+  # 2. Нажатие inline-кнопки "Работа" редактирует карточку
+  await handle_telegram_update(
+    update={
+      "update_id": 1002,
+      "callback_query": {
+        "id": "cb_1",
+        "from": {"id": 444555},
+        "data": "timer:work",
+        "message": {"message_id": 77, "chat": {"id": 444555, "type": "private"}},
+      },
+    },
+    bot_client=bot_client,
+    auth_service=auth_service,
+    timer_service=timer_service,
+    settings_repo=settings_repo,
+  )
+  assert bot_client.callbacks[-1] == ("cb_1", "▶️ Работа запущена")
+  assert len(bot_client.edited) == 1
+  assert bot_client.edited[0][1] == 77
+  assert "🟢 Работа" in bot_client.edited[0][2]
+
+  # 3. Повторный update_id=1002 игнорируется (дедупликация)
+  await handle_telegram_update(
+    update={
+      "update_id": 1002,
+      "callback_query": {
+        "id": "cb_1",
+        "from": {"id": 444555},
+        "data": "timer:break",
+        "message": {"message_id": 77, "chat": {"id": 444555, "type": "private"}},
+      },
+    },
+    bot_client=bot_client,
+    auth_service=auth_service,
+    timer_service=timer_service,
+    settings_repo=settings_repo,
+  )
+  assert len(bot_client.edited) == 1
+
+  # 4. Нажатие "Стоп" завершает сессию
+  user = await user_repo.get_by_username("tg_444555")
+  active = await session_repo.get_active_session(user.id)
+  assert active is not None and active.session_type == SessionType.WORK
+
+  await handle_telegram_update(
+    update={
+      "update_id": 1003,
+      "callback_query": {
+        "id": "cb_2",
+        "from": {"id": 444555},
+        "data": "timer:stop",
+        "message": {"message_id": 77, "chat": {"id": 444555, "type": "private"}},
+      },
+    },
+    bot_client=bot_client,
+    auth_service=auth_service,
+    timer_service=timer_service,
+    settings_repo=settings_repo,
+  )
+  assert await session_repo.get_active_session(user.id) is None
+  assert "⚪️ Не активно" in bot_client.edited[-1][2]
+
+
+@pytest.mark.asyncio
+async def test_bot_handlers_ignore_group_chats(monkeypatch):
+  monkeypatch.setattr("app.presentation.telegram.bot_handlers._is_rate_limited", lambda uid: False)
+
+  user_repo = FakeUserRepository()
+  session_repo = FakeSessionRepository()
+  settings_repo = FakeSettingsRepository()
+  bot_client = FakeInteractiveBotClient()
+
+  await handle_telegram_update(
+    update={
+      "update_id": 2001,
+      "message": {
+        "chat": {"id": -100999, "type": "supergroup"},
+        "from": {"id": 444555},
+        "text": "/work",
+      },
+    },
+    bot_client=bot_client,
+    auth_service=AuthService(user_repo),
+    timer_service=TimerService(session_repo),
+    settings_repo=settings_repo,
+  )
+  assert len(bot_client.sent) == 0
+  assert await user_repo.get_by_username("tg_444555") is None
+
+
+@pytest.mark.asyncio
+async def test_webhook_rejects_invalid_secret(monkeypatch):
+  monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "super_secret_123")
+
+  with pytest.raises(HTTPException) as exc_info:
+    await telegram_webhook(
+      update={"update_id": 1},
+      x_telegram_bot_api_secret_token="wrong_secret",
+      auth_service=AuthService(FakeUserRepository()),
+      timer_service=TimerService(FakeSessionRepository()),
+      db=None,
+    )
+  assert exc_info.value.status_code == 403
