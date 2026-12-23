@@ -425,15 +425,23 @@ export function renderStats(sessions) {
 
 function buildDayGroups(sessions) {
   const groups = new Map();
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let earliestDayStart = new Date(todayStart);
+
   sessions.forEach(s => {
     const startDate = new Date(s.start_time);
-    const key = getDateKey(startDate);
+    const dayStart = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    if (dayStart < earliestDayStart) {
+      earliestDayStart = dayStart;
+    }
+    const key = getDateKey(dayStart);
     if (!groups.has(key)) {
-      groups.set(key, { key, date: startDate, items: [], workMs: 0, breakMs: 0 });
+      groups.set(key, { key, date: dayStart, items: [], workMs: 0, breakMs: 0 });
     }
     const group = groups.get(key);
     group.items.push(s);
-    const endDate = s.end_time ? new Date(s.end_time) : new Date();
+    const endDate = s.end_time ? new Date(s.end_time) : now;
     const diff = Math.max(0, endDate - startDate);
     if (s.session_type === 'WORK') {
       group.workMs += diff;
@@ -441,7 +449,25 @@ function buildDayGroups(sessions) {
       group.breakMs += diff;
     }
   });
-  return Array.from(groups.values());
+
+  const result = [];
+  const cursor = new Date(todayStart);
+  while (cursor >= earliestDayStart) {
+    const key = getDateKey(cursor);
+    if (groups.has(key)) {
+      result.push(groups.get(key));
+    } else {
+      result.push({
+        key,
+        date: new Date(cursor),
+        items: [],
+        workMs: 0,
+        breakMs: 0
+      });
+    }
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return result;
 }
 
 function createDayCardElement(group, todayKey) {
@@ -495,6 +521,13 @@ function createDayCardElement(group, todayKey) {
   header.appendChild(statsDiv);
   header.appendChild(progressTrack);
   card.appendChild(header);
+
+  if (group.items.length === 0) {
+    header.style.marginBottom = '0';
+    header.style.paddingBottom = '0';
+    header.style.borderBottom = 'none';
+    return card;
+  }
 
   const list = document.createElement('ul');
   list.className = 'history-list';
