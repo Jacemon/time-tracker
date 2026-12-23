@@ -96,6 +96,9 @@ export function renderSummary(elapsedSeconds = 0) {
 }
 
 export function updateTimerTick() {
+  if (document.hidden) {
+    return;
+  }
   if (!state.activeStartTime) {
     dom.timerDisplay.textContent = '00:00:00';
     dom.timerDisplay.classList.remove('overtime');

@@ -181,8 +181,14 @@ setHistoryRefreshHandler(refreshAll);
 setModalRefreshHandler(refreshAll);
 bindModalEvents();
 
+let lastWakeUpAt = 0;
+
 function handleAppWakeUp() {
   if (!state.token || state.isTimerActionInFlight) return;
+  const now = Date.now();
+  if (now - lastWakeUpAt < 1000) return;
+  lastWakeUpAt = now;
+
   clearInterval(state.timerInterval);
   refreshAll().catch(() => {});
 }
@@ -196,6 +202,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('focus', handleAppWakeUp);
+window.addEventListener('pageshow', handleAppWakeUp);
 
 if (dom.loadMoreHistoryBtn) {
   dom.loadMoreHistoryBtn.addEventListener('click', loadMoreHistoryDays);
