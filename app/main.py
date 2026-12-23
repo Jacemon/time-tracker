@@ -1,9 +1,8 @@
 import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+
 from app.application.notification_service import NormNotificationService
 from app.infrastructure.database import Base, async_session_maker, engine
 from app.infrastructure import models
@@ -12,14 +11,10 @@ from app.infrastructure.repositories import (
   PostgresSettingsRepository,
   PostgresUserRepository,
 )
-from app.presentation.api.routers import auth_router, settings_router, timer_router
-from app.presentation.api.push_router import push_router
-from app.presentation.api.webpush_channel import WebPushNotificationChannel
-from app.presentation.telegram import TelegramNotificationChannel, telegram_router
+from app.presentation.telegram.setup import setup_telegram
+from app.presentation.web.setup import setup_web
 
-notification_service = NormNotificationService(
-  channels=[WebPushNotificationChannel(), TelegramNotificationChannel()]
-)
+notification_service = NormNotificationService()
 
 
 async def _push_norm_worker():
@@ -64,30 +59,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Time Tracker API", lifespan=lifespan)
 
-app.include_router(auth_router)
-app.include_router(timer_router)
-app.include_router(settings_router)
-app.include_router(push_router)
-app.include_router(telegram_router)
+setup_web(app, notification_service)
+setup_telegram(app, notification_service)
 
-app.mount("/static", StaticFiles(directory="app/presentation/web"), name="static")
-
-NO_CACHE_HEADERS = {"Cache-Control": "no-cache, no-store, must-revalidate"}
-
-@app.get("/sw.js")
-async def serve_sw():
-  return FileResponse(
-    "app/presentation/web/sw.js",
-    media_type="application/javascript",
-    headers=NO_CACHE_HEADERS,
-  )
-
-@app.get("/")
-async def serve_web():
-  return FileResponse(
-    "app/presentation/web/index.html",
-    headers=NO_CACHE_HEADERS,
-  )
 
 @app.get("/health")
 async def health_check():
