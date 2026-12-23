@@ -78,6 +78,7 @@ const TRANSLATIONS = {
     errSpecifyTimezone: 'Укажите часовой пояс или включите автоопределение',
 
     modalDayNormTitle: 'Норма на день',
+    btnSetDayOff: 'Сделать выходным',
     modalDayNormForTitle: 'Норма на {day}',
     fieldWorkNorm: 'Норма работы (ЧЧ:ММ)',
     fieldBreakNorm: 'Норма перерывов (ЧЧ:ММ)',
@@ -190,6 +191,7 @@ const TRANSLATIONS = {
     errSpecifyTimezone: 'Select a timezone or enable auto-detect',
 
     modalDayNormTitle: 'Daily target',
+    btnSetDayOff: 'Set as Day Off',
     modalDayNormForTitle: 'Target for {day}',
     fieldWorkNorm: 'Work target (HH:MM)',
     fieldBreakNorm: 'Break target (HH:MM)',

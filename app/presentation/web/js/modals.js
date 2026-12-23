@@ -248,6 +248,24 @@ export function bindModalEvents() {
     }
   });
 
+  const setDayOffBtn = document.getElementById('set-day-off-btn');
+  if (setDayOffBtn) {
+    setDayOffBtn.addEventListener('click', async () => {
+      dom.dayNormError.textContent = '';
+      try {
+        await apiRequest('/settings/daily-norms', 'PUT', {
+          date_str: state.editingNormDateStr,
+          work_minutes: 0,
+          break_minutes: 0
+        });
+        dom.dayNormModal.classList.add('hidden');
+        if (onRefresh) await onRefresh();
+      } catch (err) {
+        dom.dayNormError.textContent = err.message;
+      }
+    });
+  }
+
   [
     dom.setWorkHoursInput,
     dom.setWorkMinutesInput,
