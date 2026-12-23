@@ -461,7 +461,7 @@ function createDayCardElement(group, todayKey) {
   const normBtn = document.createElement('button');
   normBtn.className = 'day-norm-btn';
   normBtn.title = t('dayNormBtnTitle');
-  normBtn.innerHTML = '<img src="/static/icons/settings.svg" alt="">';
+  normBtn.innerHTML = '<img src="/static/icons/settings.svg" class="icon" alt="">';
   normBtn.addEventListener('click', () => openDayNormModal(group.date));
 
   titleRow.appendChild(titleSpan);

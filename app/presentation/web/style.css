@@ -816,6 +816,17 @@ button .icon {
   color: var(--text-muted);
   padding: 4px 6px;
   font-size: 0.85rem;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.day-norm-btn:hover {
+  opacity: 1;
+  background-color: var(--border-subtle);
+}
+
+.day-norm-btn .icon {
+  filter: invert(0.75);
 }
 
 .day-stats {
