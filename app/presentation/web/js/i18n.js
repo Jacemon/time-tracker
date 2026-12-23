@@ -31,8 +31,11 @@ const TRANSLATIONS = {
     leaveWeekend: 'Выходной',
     leaveDone: 'Готово',
     statWork: 'Работа',
+    statWorkNorm: 'Работа (норма)',
     statBreaks: 'Перерывы',
+    statBreaksNorm: 'Перерывы (норма)',
     statTotal: 'Всего',
+    statTotalNorm: 'Всего (норма)',
     statRemaining: 'Осталось',
 
     historyTitle: 'История сессий',
@@ -144,8 +147,11 @@ const TRANSLATIONS = {
     leaveWeekend: 'Day off',
     leaveDone: 'Done',
     statWork: 'Work',
+    statWorkNorm: 'Work (norm)',
     statBreaks: 'Breaks',
+    statBreaksNorm: 'Breaks (norm)',
     statTotal: 'Total',
+    statTotalNorm: 'Total (norm)',
     statRemaining: 'Remaining',
 
     historyTitle: 'Session history',

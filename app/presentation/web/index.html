@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=27">
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=27">
-  <link rel="stylesheet" href="/static/style.css?v=27">
+  <link rel="manifest" href="/static/manifest.json?v=28">
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=28">
+  <link rel="stylesheet" href="/static/style.css?v=28">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -123,14 +123,18 @@
           </div>
           <div id="week-month-split" class="week-month-split hidden"></div>
           <h3 id="week-stats-title" data-i18n="statsWeekTitle">За выбранную неделю</h3>
-          <div class="summary-grid compact-grid">
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statWork">Работа</span>
+          <div class="summary-grid">
+            <div class="stat-box stat-toggleable" data-stat-scope="week" data-stat-metric="work">
+              <span id="stat-week-work-label" class="stat-label" data-i18n="statWork">Работа</span>
               <strong id="stat-week-work">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statBreaks">Перерывы</span>
+            <div class="stat-box stat-toggleable" data-stat-scope="week" data-stat-metric="break">
+              <span id="stat-week-break-label" class="stat-label" data-i18n="statBreaks">Перерывы</span>
               <strong id="stat-week-break">00:00:00</strong>
+            </div>
+            <div class="stat-box stat-toggleable" data-stat-scope="week" data-stat-metric="total">
+              <span id="stat-week-total-label" class="stat-label" data-i18n="statTotal">Всего</span>
+              <strong id="stat-week-total">00:00:00</strong>
             </div>
             <div class="stat-box">
               <span class="stat-label" data-i18n="statWeekBalance">Баланс недели</span>
@@ -143,16 +147,16 @@
         <div class="card">
           <h3 id="month-stats-title" data-i18n="statsCurrentMonthTitle">За текущий месяц</h3>
           <div class="summary-grid">
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statWork">Работа</span>
+            <div class="stat-box stat-toggleable" data-stat-scope="month" data-stat-metric="work">
+              <span id="stat-month-work-label" class="stat-label" data-i18n="statWork">Работа</span>
               <strong id="stat-month-work">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statBreaks">Перерывы</span>
+            <div class="stat-box stat-toggleable" data-stat-scope="month" data-stat-metric="break">
+              <span id="stat-month-break-label" class="stat-label" data-i18n="statBreaks">Перерывы</span>
               <strong id="stat-month-break">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statTotal">Всего</span>
+            <div class="stat-box stat-toggleable" data-stat-scope="month" data-stat-metric="total">
+              <span id="stat-month-total-label" class="stat-label" data-i18n="statTotal">Всего</span>
               <strong id="stat-month-total">00:00:00</strong>
             </div>
             <div class="stat-box">
@@ -321,11 +325,11 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=27"></script>
+  <script type="module" src="/static/js/main.js?v=28"></script>
   <script>
     if ('serviceWorker' in navigator && !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/static/sw.js?v=27').catch(() => {});
+        navigator.serviceWorker.register('/static/sw.js?v=28').catch(() => {});
       });
     }
   </script>

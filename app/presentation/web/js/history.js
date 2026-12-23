@@ -16,6 +16,25 @@ import { openDayNormModal, openEditModal } from './modals.js';
 import { t, getLocale } from './i18n.js';
 
 let onRefresh = async () => {};
+const statsNormMode = {
+  week: { work: false, break: false, total: false },
+  month: { work: false, break: false, total: false }
+};
+let statsToggleBound = false;
+
+function bindStatsToggleEvents() {
+  if (statsToggleBound) return;
+  statsToggleBound = true;
+  document.querySelectorAll('.stat-toggleable').forEach(box => {
+    box.addEventListener('click', () => {
+      const scope = box.dataset.statScope;
+      const metric = box.dataset.statMetric;
+      if (!scope || !metric || !statsNormMode[scope]) return;
+      statsNormMode[scope][metric] = !statsNormMode[scope][metric];
+      renderStats(state.cachedSessions);
+    });
+  });
+}
 
 export function setHistoryRefreshHandler(fn) {
   onRefresh = fn;
@@ -259,25 +278,113 @@ export function renderStats(sessions) {
     monthBreakNormMs += norm.break_minutes * 60000;
   });
 
-  const statWeekWorkEl = document.getElementById('stat-week-work');
-  const statWeekBreakEl = document.getElementById('stat-week-break');
-  statWeekWorkEl.textContent = formatDuration(weekWorkMs);
-  statWeekBreakEl.textContent = formatDuration(weekBreakMs);
-  statWeekWorkEl.className = `work-text${weekWorkNormMs > 0 && weekWorkMs > weekWorkNormMs ? ' overtime-text' : ''}`;
-  statWeekBreakEl.className = `break-text${weekBreakNormMs > 0 && weekBreakMs > weekBreakNormMs ? ' overtime-text' : ''}`;
+  bindStatsToggleEvents();
+
+  const weekTotalMs = weekWorkMs + weekBreakMs;
+  const weekTotalNormMs = weekWorkNormMs + weekBreakNormMs;
+  const monthTotalMs = monthWorkMs + monthBreakMs;
+  const monthTotalNormMs = monthWorkNormMs + monthBreakNormMs;
+
+  const renderMetricBox = ({
+    scope,
+    metric,
+    valueElId,
+    labelElId,
+    actualMs,
+    normMs,
+    baseColorClass,
+    actualLabelKey,
+    normLabelKey
+  }) => {
+    const isNorm = Boolean(statsNormMode[scope][metric]);
+    const valEl = document.getElementById(valueElId);
+    const lblEl = document.getElementById(labelElId);
+    if (lblEl) {
+      lblEl.textContent = t(isNorm ? normLabelKey : actualLabelKey);
+    }
+    if (valEl) {
+      valEl.textContent = formatDuration(isNorm ? normMs : actualMs);
+      const isOver = !isNorm && normMs > 0 && actualMs > normMs;
+      valEl.className = `${baseColorClass}${isOver ? ' overtime-text' : ''}`.trim();
+      const boxEl = valEl.closest('.stat-toggleable');
+      if (boxEl) {
+        boxEl.classList.toggle('is-norm-mode', isNorm);
+      }
+    }
+  };
+
+  renderMetricBox({
+    scope: 'week',
+    metric: 'work',
+    valueElId: 'stat-week-work',
+    labelElId: 'stat-week-work-label',
+    actualMs: weekWorkMs,
+    normMs: weekWorkNormMs,
+    baseColorClass: 'work-text',
+    actualLabelKey: 'statWork',
+    normLabelKey: 'statWorkNorm'
+  });
+  renderMetricBox({
+    scope: 'week',
+    metric: 'break',
+    valueElId: 'stat-week-break',
+    labelElId: 'stat-week-break-label',
+    actualMs: weekBreakMs,
+    normMs: weekBreakNormMs,
+    baseColorClass: 'break-text',
+    actualLabelKey: 'statBreaks',
+    normLabelKey: 'statBreaksNorm'
+  });
+  renderMetricBox({
+    scope: 'week',
+    metric: 'total',
+    valueElId: 'stat-week-total',
+    labelElId: 'stat-week-total-label',
+    actualMs: weekTotalMs,
+    normMs: weekTotalNormMs,
+    baseColorClass: '',
+    actualLabelKey: 'statTotal',
+    normLabelKey: 'statTotalNorm'
+  });
 
   const weekBalEl = document.getElementById('stat-week-balance');
   weekBalEl.textContent = formatSignedDuration(weekBalanceMs);
   weekBalEl.className = `summary-value ${weekBalanceMs >= 0 ? 'balance-pos' : 'balance-neg'}`;
 
-  const statMonthWorkEl = document.getElementById('stat-month-work');
-  const statMonthBreakEl = document.getElementById('stat-month-break');
-  statMonthWorkEl.textContent = formatDuration(monthWorkMs);
-  statMonthBreakEl.textContent = formatDuration(monthBreakMs);
-  statMonthWorkEl.className = `work-text${monthWorkNormMs > 0 && monthWorkMs > monthWorkNormMs ? ' overtime-text' : ''}`;
-  statMonthBreakEl.className = `break-text${monthBreakNormMs > 0 && monthBreakMs > monthBreakNormMs ? ' overtime-text' : ''}`;
+  renderMetricBox({
+    scope: 'month',
+    metric: 'work',
+    valueElId: 'stat-month-work',
+    labelElId: 'stat-month-work-label',
+    actualMs: monthWorkMs,
+    normMs: monthWorkNormMs,
+    baseColorClass: 'work-text',
+    actualLabelKey: 'statWork',
+    normLabelKey: 'statWorkNorm'
+  });
+  renderMetricBox({
+    scope: 'month',
+    metric: 'break',
+    valueElId: 'stat-month-break',
+    labelElId: 'stat-month-break-label',
+    actualMs: monthBreakMs,
+    normMs: monthBreakNormMs,
+    baseColorClass: 'break-text',
+    actualLabelKey: 'statBreaks',
+    normLabelKey: 'statBreaksNorm'
+  });
+  renderMetricBox({
+    scope: 'month',
+    metric: 'total',
+    valueElId: 'stat-month-total',
+    labelElId: 'stat-month-total-label',
+    actualMs: monthTotalMs,
+    normMs: monthTotalNormMs,
+    baseColorClass: '',
+    actualLabelKey: 'statTotal',
+    normLabelKey: 'statTotalNorm'
+  });
 
-  document.getElementById('stat-month-total').textContent = formatDuration(monthWorkMs + monthBreakMs);
   const monthBalEl = document.getElementById('stat-month-balance');
   monthBalEl.textContent = formatSignedDuration(monthBalanceMs);
   monthBalEl.className = monthBalanceMs >= 0 ? 'balance-pos' : 'balance-neg';

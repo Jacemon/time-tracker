@@ -587,6 +587,26 @@ button .icon {
   border-radius: 12px;
 }
 
+.stat-box.stat-toggleable {
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.stat-box.stat-toggleable:active {
+  transform: scale(0.98);
+}
+
+.stat-box.stat-toggleable.is-norm-mode {
+  border-color: var(--border-color);
+}
+
+.stat-box.stat-toggleable .stat-label {
+  display: inline-block;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
 .stat-label {
   display: block;
   font-size: 0.78rem;
