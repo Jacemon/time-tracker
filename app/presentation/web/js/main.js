@@ -296,7 +296,7 @@ async function setupTelegramWebLoginWidget() {
     container.innerHTML = '';
 
     const script = document.createElement('script');
-    script.src = 'ПРОТОКОЛ://telegram.org/js/telegram-widget.js?22';
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
     script.async = true;
     script.setAttribute('data-telegram-login', cfg.bot_username);
     script.setAttribute('data-size', 'large');
@@ -305,7 +305,7 @@ async function setupTelegramWebLoginWidget() {
     script.setAttribute('data-request-access', 'write');
     container.appendChild(script);
   } catch (err) {
-    // Если бот не настроен — блок остаётся скрытым
+    // Если бот не настроен - блок остаётся скрытым
   }
 }
 
