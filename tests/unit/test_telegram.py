@@ -141,7 +141,7 @@ async def test_bot_handlers_start_and_inline_timer_controls(monkeypatch):
   session_repo = FakeSessionRepository()
   settings_repo = FakeSettingsRepository()
   auth_service = AuthService(user_repo)
-  timer_service=TimerService(session_repo, settings_repo),
+  timer_service = TimerService(session_repo, settings_repo)
   bot_client = FakeInteractiveBotClient()
 
   # 1. /start в личном чате создаёт пользователя и присылает пульт
