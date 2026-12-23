@@ -141,7 +141,7 @@ async def test_bot_handlers_start_and_inline_timer_controls(monkeypatch):
   session_repo = FakeSessionRepository()
   settings_repo = FakeSettingsRepository()
   auth_service = AuthService(user_repo)
-  timer_service = TimerService(session_repo)
+  timer_service=TimerService(session_repo, settings_repo),
   bot_client = FakeInteractiveBotClient()
 
   # 1. /start в личном чате создаёт пользователя и присылает пульт
@@ -245,7 +245,7 @@ async def test_bot_handlers_ignore_group_chats(monkeypatch):
     },
     bot_client=bot_client,
     auth_service=AuthService(user_repo),
-    timer_service=TimerService(session_repo),
+    timer_service=TimerService(session_repo, settings_repo),
     settings_repo=settings_repo,
   )
   assert len(bot_client.sent) == 0
@@ -261,7 +261,7 @@ async def test_webhook_rejects_invalid_secret(monkeypatch):
       update={"update_id": 1},
       x_telegram_bot_api_secret_token="wrong_secret",
       auth_service=AuthService(FakeUserRepository()),
-      timer_service=TimerService(FakeSessionRepository()),
+      timer_service=TimerService(FakeSessionRepository(), FakeSettingsRepository()),
       db=None,
     )
   assert exc_info.value.status_code == 403
