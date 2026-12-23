@@ -264,7 +264,57 @@ applyTranslations();
 const authLangBtn = document.getElementById('auth-lang-btn');
 if (authLangBtn) authLangBtn.textContent = getLang().toUpperCase();
 
+async function setupTelegramWebLoginWidget() {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData) {
+    return;
+  }
+
+  const block = document.getElementById('tg-login-block');
+  const container = document.getElementById('tg-widget-container');
+  if (!block || !container) return;
+
+  window.onTelegramAuth = async (tgUser) => {
+    dom.authError.textContent = '';
+    try {
+      const data = await apiRequest('/telegram/login-widget', 'POST', tgUser);
+      if (data && data.access_token) {
+        state.token = data.access_token;
+        localStorage.setItem('token', state.token);
+        initApp();
+      }
+    } catch (err) {
+      dom.authError.textContent = err.message;
+    }
+  };
+
+  try {
+    const cfg = await apiRequest('/telegram/widget-config');
+    if (!cfg || !cfg.enabled || !cfg.bot_username) return;
+
+    block.classList.remove('hidden');
+    container.innerHTML = '';
+
+    const script = document.createElement('script');
+    script.src = 'ПРОТОКОЛ://telegram.org/js/telegram-widget.js?22';
+    script.async = true;
+    script.setAttribute('data-telegram-login', cfg.bot_username);
+    script.setAttribute('data-size', 'large');
+    script.setAttribute('data-radius', '8');
+    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+    script.setAttribute('data-request-access', 'write');
+    container.appendChild(script);
+  } catch (err) {
+    // Если бот не настроен — блок остаётся скрытым
+  }
+}
+
 populateTimezoneOptions();
-tryTelegramAutoLogin().finally(() => {
+if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+  tryTelegramAutoLogin().finally(() => {
+    initApp();
+  });
+} else {
+  setupTelegramWebLoginWidget();
   initApp();
-});
+}

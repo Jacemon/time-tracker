@@ -48,3 +48,40 @@ def validate_telegram_init_data(
     raise ValueError("Invalid user payload in initData")
 
   return user_data
+
+
+def validate_telegram_login_widget(
+  auth_data: Dict[str, Any],
+  bot_token: str,
+  max_age_seconds: int = 86400,
+) -> Dict[str, Any]:
+  if not auth_data or not bot_token:
+    raise ValueError("Missing auth data or bot token")
+
+  payload = {k: v for k, v in auth_data.items() if v is not None}
+  received_hash = str(payload.pop("hash", "")).strip()
+  if not received_hash:
+    raise ValueError("Missing hash in Telegram auth data")
+
+  auth_date_raw = str(payload.get("auth_date", "")).strip()
+  if not auth_date_raw.isdigit():
+    raise ValueError("Invalid auth_date in Telegram auth data")
+
+  if max_age_seconds > 0 and (time.time() - int(auth_date_raw)) > max_age_seconds:
+    raise ValueError("Telegram auth data expired")
+
+  if "id" not in payload:
+    raise ValueError("Missing user id in Telegram auth data")
+
+  data_check_string = "\n".join(
+    f"{key}={payload[key]}" for key in sorted(payload.keys())
+  )
+  secret_key = hashlib.sha256(bot_token.encode("utf-8")).digest()
+  calculated_hash = hmac.new(
+    secret_key, data_check_string.encode("utf-8"), hashlib.sha256
+  ).hexdigest()
+
+  if not hmac.compare_digest(calculated_hash, received_hash):
+    raise ValueError("Invalid Telegram login widget signature")
+
+  return payload

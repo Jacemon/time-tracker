@@ -19,7 +19,10 @@ from app.presentation.api.dependencies import (
 from app.presentation.api.schemas import TokenResponse
 from app.presentation.telegram.bot_client import TelegramBotClient
 from app.presentation.telegram.bot_handlers import handle_telegram_update
-from app.presentation.telegram.init_data import validate_telegram_init_data
+from app.presentation.telegram.init_data import (
+  validate_telegram_init_data,
+  validate_telegram_login_widget,
+)
 from app.presentation.telegram.telegram_channel import extract_telegram_chat_id
 
 telegram_router = APIRouter(prefix="/telegram", tags=["Telegram"])
@@ -48,6 +51,55 @@ async def telegram_auth(
 
   try:
     tg_user = validate_telegram_init_data(data.init_data, bot_token)
+  except ValueError as exc:
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
+
+  username = f"tg_{tg_user['id']}"
+  existing_user = await auth_service.user_repo.get_by_username(username)
+  if existing_user is None:
+    random_password = secrets.token_urlsafe(32)
+    user = await auth_service.register_user(username, random_password)
+  else:
+    user = existing_user
+
+  token = auth_service.create_access_token(user.id, user.username)
+  return TokenResponse(access_token=token)
+
+
+class TelegramWidgetAuthRequest(BaseModel):
+  id: int
+  first_name: Optional[str] = None
+  last_name: Optional[str] = None
+  username: Optional[str] = None
+  photo_url: Optional[str] = None
+  auth_date: int
+  hash: str
+
+
+@telegram_router.get("/widget-config")
+async def telegram_widget_config():
+  bot_client = TelegramBotClient()
+  bot_username = await bot_client.get_bot_username()
+  return {
+    "enabled": bool(bot_username),
+    "bot_username": bot_username or "",
+  }
+
+
+@telegram_router.post("/login-widget", response_model=TokenResponse)
+async def telegram_login_widget(
+  data: TelegramWidgetAuthRequest,
+  auth_service: AuthService = Depends(get_auth_service),
+):
+  bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "")
+  if not bot_token:
+    raise HTTPException(
+      status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+      detail="Telegram bot is not configured",
+    )
+
+  try:
+    tg_user = validate_telegram_login_widget(data.model_dump(exclude_none=True), bot_token)
   except ValueError as exc:
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc))
 

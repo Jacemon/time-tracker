@@ -10,10 +10,15 @@ from app.application.auth_service import AuthService
 from app.application.timer_service import TimerService
 from app.domain.entities import SessionType, User
 from app.presentation.telegram.bot_handlers import handle_telegram_update
-from app.presentation.telegram.init_data import validate_telegram_init_data
+from app.presentation.telegram.init_data import (
+  validate_telegram_init_data,
+  validate_telegram_login_widget,
+)
 from app.presentation.telegram.router import (
   TelegramAuthRequest,
+  TelegramWidgetAuthRequest,
   telegram_auth,
+  telegram_login_widget,
   telegram_webhook,
 )
 from app.presentation.telegram.telegram_channel import (
@@ -265,3 +270,41 @@ async def test_webhook_rejects_invalid_secret(monkeypatch):
       db=None,
     )
   assert exc_info.value.status_code == 403
+
+@pytest.mark.asyncio
+async def test_telegram_login_widget_validates_hash_and_issues_token(monkeypatch):
+  token = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
+  monkeypatch.setenv("TELEGRAM_BOT_TOKEN", token)
+
+  now_ts = int(time.time())
+  raw_fields = {
+    "id": 987654321,
+    "first_name": "Alex",
+    "username": "alex_dev",
+    "auth_date": now_ts,
+  }
+  check_str = "\n".join(f"{k}={raw_fields[k]}" for k in sorted(raw_fields.keys()))
+  secret_key = hmac.new(
+    hashlib.sha256(token.encode("utf-8")).digest(),
+    check_str.encode("utf-8"),
+    hashlib.sha256,
+  ).hexdigest()
+
+  verified = validate_telegram_login_widget(dict(raw_fields, hash=secret_key), token)
+  assert verified["id"] == 987654321
+
+  user_repo = FakeUserRepository()
+  auth_service = AuthService(user_repo)
+  res = await telegram_login_widget(
+    TelegramWidgetAuthRequest(**raw_fields, hash=secret_key),
+    auth_service=auth_service,
+  )
+  assert res.access_token
+  assert await user_repo.get_by_username("tg_987654321") is not None
+
+  with pytest.raises(HTTPException) as exc_info:
+    await telegram_login_widget(
+      TelegramWidgetAuthRequest(**raw_fields, hash="0" * 64),
+      auth_service=auth_service,
+    )
+  assert exc_info.value.status_code == 401

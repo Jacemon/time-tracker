@@ -7,6 +7,8 @@ import uuid
 from typing import Any, Dict, Optional
 
 
+_CACHED_BOT_USERNAMES: Dict[str, str] = {}
+
 class TelegramBotClient:
   def __init__(self, bot_token: Optional[str] = None):
     self.bot_token = bot_token if bot_token is not None else os.getenv("TELEGRAM_BOT_TOKEN", "")
@@ -14,6 +16,21 @@ class TelegramBotClient:
   @property
   def is_configured(self) -> bool:
     return bool(self.bot_token.strip())
+
+  async def get_bot_username(self) -> Optional[str]:
+    token = self.bot_token.strip()
+    if not token:
+      return None
+    if token in _CACHED_BOT_USERNAMES:
+      return _CACHED_BOT_USERNAMES[token]
+
+    res = await asyncio.to_thread(self._post_json_sync, "getMe", {})
+    if res.get("ok") and isinstance(res.get("result"), dict):
+      username = str(res["result"].get("username") or "").strip()
+      if username:
+        _CACHED_BOT_USERNAMES[token] = username
+        return username
+    return None
 
   def _post_json_sync(self, method: str, payload: dict) -> dict:
     url = f"https://api.telegram.org/bot{self.bot_token}/{method}"
