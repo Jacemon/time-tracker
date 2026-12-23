@@ -603,7 +603,8 @@ button .icon {
 }
 
 .stat-box.stat-toggleable .stat-label {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   border-bottom: 1px dashed rgba(148, 163, 184, 0.45);
 }
 
