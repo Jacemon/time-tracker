@@ -203,8 +203,8 @@ async def test_bot_handlers_start_and_inline_timer_controls(monkeypatch):
 
   # 4. Нажатие "Стоп" завершает сессию
   user = await user_repo.get_by_username("tg_444555")
-  active = await session_repo.get_active_session(user.id)
-  assert active is not None and active.session_type == SessionType.WORK
+  active_list = await session_repo.get_active_sessions(user.id)
+  assert len(active_list) == 1 and active_list[0].session_type == SessionType.WORK
 
   await handle_telegram_update(
     update={
@@ -221,7 +221,7 @@ async def test_bot_handlers_start_and_inline_timer_controls(monkeypatch):
     timer_service=timer_service,
     settings_repo=settings_repo,
   )
-  assert await session_repo.get_active_session(user.id) is None
+  assert await session_repo.get_active_sessions(user.id) == []
   assert "⚪️ Не активно" in bot_client.edited[-1][2]
 
 

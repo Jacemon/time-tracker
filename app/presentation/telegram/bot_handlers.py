@@ -90,7 +90,8 @@ async def render_dashboard_text(
       else:
         break_sec += dur
 
-  active_session = await session_repo.get_active_session(user_id)
+  active_sessions = await session_repo.get_active_sessions(user_id)
+  active_session = active_sessions[0] if active_sessions else None
   active_type = active_session.session_type if active_session else None
 
   if active_session is None:
