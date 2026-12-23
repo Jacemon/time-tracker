@@ -46,13 +46,19 @@ class TimerService:
     if any(n.date_str == date_str for n in norms):
       return
     settings = await self.settings_repo.get_settings(user_id)
+    weekend_days = {
+      int(x) for x in (settings.weekend_days or "").split(",") if x.strip().isdigit()
+    }
+    day_weekday = datetime.strptime(date_str, "%Y-%m-%d").weekday()
+    is_weekend = day_weekday in weekend_days
+
     from app.domain.entities import DailyNorm
     await self.settings_repo.save_daily_norm(DailyNorm(
       id=None,
       user_id=user_id,
       date_str=date_str,
-      work_minutes=settings.default_work_minutes,
-      break_minutes=settings.default_break_minutes
+      work_minutes=0 if is_weekend else settings.default_work_minutes,
+      break_minutes=0 if is_weekend else settings.default_break_minutes
     ))
 
   async def _ensure_norms_for_sessions(self, user_id: int, sessions: List[TimeSession], tz: ZoneInfo) -> None:

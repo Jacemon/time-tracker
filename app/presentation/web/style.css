@@ -794,6 +794,22 @@ button .icon {
   padding: 16px;
 }
 
+.day-card.is-day-off {
+  background-color: rgba(30, 41, 59, 0.55);
+  border: 1px dashed var(--border-color);
+  box-shadow: none;
+}
+
+.day-card.is-empty-day {
+  padding: 12px 16px;
+}
+
+.day-card.is-empty-day .day-header {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .day-header {
   margin-bottom: 10px;
   padding-bottom: 8px;
@@ -807,9 +823,29 @@ button .icon {
   margin-bottom: 4px;
 }
 
+.day-title-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .day-title {
   font-weight: 700;
   font-size: 0.95rem;
+}
+
+.day-off-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.day-off-hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .day-norm-btn {

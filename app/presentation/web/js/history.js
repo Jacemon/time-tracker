@@ -477,12 +477,36 @@ function createDayCardElement(group, todayKey) {
   const header = document.createElement('div');
   header.className = 'day-header';
 
+  const totalMs = group.workMs + group.breakMs;
+  const norm = getNormForDate(group.date);
+  const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
+  const isDayOff = normMs === 0;
+  const isEmptyDay = group.items.length === 0;
+
+  if (isDayOff) {
+    card.classList.add('is-day-off');
+  }
+  if (isEmptyDay) {
+    card.classList.add('is-empty-day');
+  }
+
   const titleRow = document.createElement('div');
   titleRow.className = 'day-title-row';
+
+  const titleLeft = document.createElement('div');
+  titleLeft.className = 'day-title-left';
 
   const titleSpan = document.createElement('span');
   titleSpan.className = 'day-title';
   titleSpan.textContent = formatDayHeader(group.date);
+  titleLeft.appendChild(titleSpan);
+
+  if (isDayOff) {
+    const offBadge = document.createElement('span');
+    offBadge.className = 'day-off-badge';
+    offBadge.textContent = t('dayOffBadge');
+    titleLeft.appendChild(offBadge);
+  }
 
   const normBtn = document.createElement('button');
   normBtn.className = 'day-norm-btn';
@@ -490,23 +514,24 @@ function createDayCardElement(group, todayKey) {
   normBtn.innerHTML = '<img src="/static/icons/settings.svg" class="icon" alt="">';
   normBtn.addEventListener('click', () => openDayNormModal(group.date));
 
-  titleRow.appendChild(titleSpan);
+  titleRow.appendChild(titleLeft);
   titleRow.appendChild(normBtn);
 
-  const totalMs = group.workMs + group.breakMs;
-  const norm = getNormForDate(group.date);
-  const normMs = (norm.work_minutes + norm.break_minutes) * 60000;
   const balanceMs = calculateDayBalanceMs(group.workMs, group.breakMs, norm);
   const balClass = balanceMs >= 0 ? 'balance-pos' : 'balance-neg';
 
   const statsDiv = document.createElement('div');
   statsDiv.className = 'day-stats';
-  statsDiv.innerHTML = `
-    <span class="work-text">${t('shortWork')}: ${formatDuration(group.workMs)}</span>
-    <span class="break-text">${t('shortBreak')}: ${formatDuration(group.breakMs)}</span>
-    <span class="total-text">${t('statTotal')}: ${formatDuration(totalMs)}</span>
-    <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
-  `;
+  if (isDayOff && isEmptyDay) {
+    statsDiv.innerHTML = `<span class="day-off-hint">${t('dayOffBadge')} · +00:00:00</span>`;
+  } else {
+    statsDiv.innerHTML = `
+      <span class="work-text">${t('shortWork')}: ${formatDuration(group.workMs)}</span>
+      <span class="break-text">${t('shortBreak')}: ${formatDuration(group.breakMs)}</span>
+      <span class="total-text">${t('statTotal')}: ${formatDuration(totalMs)}</span>
+      <span class="${balClass}">${formatSignedDuration(balanceMs)}</span>
+    `;
+  }
 
   const progressTrack = document.createElement('div');
   progressTrack.className = 'progress-track compact';
@@ -519,13 +544,12 @@ function createDayCardElement(group, todayKey) {
 
   header.appendChild(titleRow);
   header.appendChild(statsDiv);
-  header.appendChild(progressTrack);
+  if (!isEmptyDay || !isDayOff) {
+    header.appendChild(progressTrack);
+  }
   card.appendChild(header);
 
-  if (group.items.length === 0) {
-    header.style.marginBottom = '0';
-    header.style.paddingBottom = '0';
-    header.style.borderBottom = 'none';
+  if (isEmptyDay) {
     return card;
   }
 
