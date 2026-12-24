@@ -37,6 +37,7 @@ const TRANSLATIONS = {
     statTotal: 'Всего',
     statTotalNorm: 'Всего (норма)',
     statRemaining: 'Осталось',
+    statRemainingWithBalance: 'Осталось (с балансом)',
 
     historyTitle: 'История сессий',
     addRecordBtn: 'Запись',
@@ -154,6 +155,7 @@ const TRANSLATIONS = {
     statTotal: 'Total',
     statTotalNorm: 'Total (norm)',
     statRemaining: 'Remaining',
+    statRemainingWithBalance: 'Remaining (with balance)',
 
     historyTitle: 'Session history',
     addRecordBtn: 'Add entry',

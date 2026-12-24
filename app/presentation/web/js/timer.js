@@ -12,14 +12,72 @@ import { handleNormNotificationState } from './notifications.js';
 import { renderStats } from './history.js';
 import { t } from './i18n.js';
 
+const todayAltMode = {
+  work: false,
+  break: false,
+  total: false,
+  remaining: false
+};
+let todayToggleBound = false;
+let lastElapsedSeconds = 0;
+
+function bindTodayToggleEvents() {
+  if (todayToggleBound) return;
+  todayToggleBound = true;
+  document.querySelectorAll('.today-stat-toggle').forEach(box => {
+    box.addEventListener('click', () => {
+      const metric = box.dataset.todayMetric;
+      if (!metric || !(metric in todayAltMode)) return;
+      todayAltMode[metric] = !todayAltMode[metric];
+      renderSummary(lastElapsedSeconds);
+    });
+  });
+}
+
+function getMonthPriorBalanceMs(nowDate) {
+  const targetYear = nowDate.getFullYear();
+  const targetMonth = nowDate.getMonth();
+  const todayKey = getDateKey(nowDate);
+  const daysMap = new Map();
+
+  state.cachedSessions.forEach(s => {
+    const start = new Date(s.start_time);
+    if (start.getFullYear() !== targetYear || start.getMonth() !== targetMonth) return;
+    const key = getDateKey(start);
+    if (key === todayKey) return;
+
+    const end = s.end_time ? new Date(s.end_time) : nowDate;
+    const diff = Math.max(0, end - start);
+    if (!daysMap.has(key)) {
+      daysMap.set(key, {
+        date: new Date(start.getFullYear(), start.getMonth(), start.getDate()),
+        workMs: 0,
+        breakMs: 0
+      });
+    }
+    const dayItem = daysMap.get(key);
+    if (s.session_type === 'WORK') {
+      dayItem.workMs += diff;
+    } else {
+      dayItem.breakMs += diff;
+    }
+  });
+
+  let balanceMs = 0;
+  daysMap.forEach(item => {
+    const norm = getNormForDate(item.date);
+    balanceMs += calculateDayBalanceMs(item.workMs, item.breakMs, norm);
+  });
+  return balanceMs;
+}
+
 export function renderSummary(elapsedSeconds = 0) {
+  lastElapsedSeconds = elapsedSeconds;
+  bindTodayToggleEvents();
+
   const currentWork = state.baseWorkSeconds + (state.activeType === 'WORK' ? elapsedSeconds : 0);
   const currentBreak = state.baseBreakSeconds + (state.activeType === 'BREAK' ? elapsedSeconds : 0);
   const currentTotal = currentWork + currentBreak;
-
-  dom.todayWorkDisplay.textContent = formatDuration(currentWork * 1000);
-  dom.todayBreakDisplay.textContent = formatDuration(currentBreak * 1000);
-  dom.todayTotalDisplay.textContent = formatDuration(currentTotal * 1000);
 
   const nowDate = new Date();
   const todayNorm = getNormForDate(nowDate);
@@ -32,8 +90,86 @@ export function renderSummary(elapsedSeconds = 0) {
   const excessBreakSec = Math.max(0, currentBreak - breakLimitSec);
   const remainingSec = Math.max(0, totalNormSec - effectiveTotalSec);
 
-  dom.todayRemainingDisplay.textContent = formatDuration(remainingSec * 1000);
-  dom.todayRemainingDisplay.classList.toggle('balance-pos', totalNormSec > 0 && remainingSec === 0);
+  const isWorkOver = workLimitSec > 0 && currentWork > workLimitSec;
+  const isBreakOver = breakLimitSec > 0 && currentBreak > breakLimitSec;
+
+  const setTodayBox = ({ metric, labelId, displayEl, actualText, altText, isAlt, labelNormal, labelAlt, className }) => {
+    const lblEl = document.getElementById(labelId);
+    if (lblEl) {
+      lblEl.textContent = t(isAlt ? labelAlt : labelNormal);
+    }
+    if (displayEl) {
+      displayEl.textContent = isAlt ? altText : actualText;
+      displayEl.className = className;
+      const boxEl = displayEl.closest('.stat-toggleable');
+      if (boxEl) {
+        boxEl.classList.toggle('is-norm-mode', isAlt);
+      }
+    }
+  };
+
+  setTodayBox({
+    metric: 'work',
+    labelId: 'today-work-label',
+    displayEl: dom.todayWorkDisplay,
+    actualText: formatDuration(currentWork * 1000),
+    altText: formatDuration(workLimitSec * 1000),
+    isAlt: todayAltMode.work,
+    labelNormal: 'statWork',
+    labelAlt: 'statWorkNorm',
+    className: `work-text${!todayAltMode.work && isWorkOver ? ' overtime-text' : ''}`
+  });
+
+  setTodayBox({
+    metric: 'break',
+    labelId: 'today-break-label',
+    displayEl: dom.todayBreakDisplay,
+    actualText: formatDuration(currentBreak * 1000),
+    altText: formatDuration(breakLimitSec * 1000),
+    isAlt: todayAltMode.break,
+    labelNormal: 'statBreaks',
+    labelAlt: 'statBreaksNorm',
+    className: `break-text${!todayAltMode.break && isBreakOver ? ' overtime-text' : ''}`
+  });
+
+  setTodayBox({
+    metric: 'total',
+    labelId: 'today-total-label',
+    displayEl: dom.todayTotalDisplay,
+    actualText: formatDuration(currentTotal * 1000),
+    altText: formatDuration(totalNormSec * 1000),
+    isAlt: todayAltMode.total,
+    labelNormal: 'statTotal',
+    labelAlt: 'statTotalNorm',
+    className: ''
+  });
+
+  const priorMonthBalanceMs = getMonthPriorBalanceMs(nowDate);
+  const remainingWithBalanceMs = (remainingSec * 1000) - priorMonthBalanceMs;
+  const altRemainingText = remainingWithBalanceMs < 0
+    ? `-${formatDuration(Math.abs(remainingWithBalanceMs))}`
+    : formatDuration(remainingWithBalanceMs);
+
+  let remainingClass = '';
+  if (todayAltMode.remaining) {
+    if (remainingWithBalanceMs <= 0) {
+      remainingClass = 'balance-pos';
+    }
+  } else if (totalNormSec > 0 && remainingSec === 0) {
+    remainingClass = 'balance-pos';
+  }
+
+  setTodayBox({
+    metric: 'remaining',
+    labelId: 'today-remaining-label',
+    displayEl: dom.todayRemainingDisplay,
+    actualText: formatDuration(remainingSec * 1000),
+    altText: altRemainingText,
+    isAlt: todayAltMode.remaining,
+    labelNormal: 'statRemaining',
+    labelAlt: 'statRemainingWithBalance',
+    className: remainingClass
+  });
 
   handleNormNotificationState(nowDate, totalNormSec, remainingSec, effectiveTotalSec);
 
@@ -52,11 +188,6 @@ export function renderSummary(elapsedSeconds = 0) {
     });
     dom.estimatedLeaveDisplay.className = 'leave-value';
   }
-
-  const isWorkOver = workLimitSec > 0 && currentWork > workLimitSec;
-  const isBreakOver = breakLimitSec > 0 && currentBreak > breakLimitSec;
-  dom.todayWorkDisplay.className = `work-text${isWorkOver ? ' overtime-text' : ''}`;
-  dom.todayBreakDisplay.className = `break-text${isBreakOver ? ' overtime-text' : ''}`;
 
   if (state.activeType === 'WORK' && isWorkOver) {
     dom.timerDisplay.classList.add('overtime');

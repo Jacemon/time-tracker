@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=32">
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=32">
-  <link rel="stylesheet" href="/static/style.css?v=32">
+  <link rel="manifest" href="/static/manifest.json?v=33">
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=33">
+  <link rel="stylesheet" href="/static/style.css?v=33">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -78,20 +78,20 @@
           </div>
           <div id="today-progress-track" class="progress-track"></div>
           <div class="summary-grid">
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statWork">Работа</span>
+            <div class="stat-box stat-toggleable today-stat-toggle" data-today-metric="work">
+              <span id="today-work-label" class="stat-label" data-i18n="statWork">Работа</span>
               <strong id="today-work">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statBreaks">Перерывы</span>
+            <div class="stat-box stat-toggleable today-stat-toggle" data-today-metric="break">
+              <span id="today-break-label" class="stat-label" data-i18n="statBreaks">Перерывы</span>
               <strong id="today-break">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statTotal">Всего</span>
+            <div class="stat-box stat-toggleable today-stat-toggle" data-today-metric="total">
+              <span id="today-total-label" class="stat-label" data-i18n="statTotal">Всего</span>
               <strong id="today-total">00:00:00</strong>
             </div>
-            <div class="stat-box">
-              <span class="stat-label" data-i18n="statRemaining">Осталось</span>
+            <div class="stat-box stat-toggleable today-stat-toggle" data-today-metric="remaining">
+              <span id="today-remaining-label" class="stat-label" data-i18n="statRemaining">Осталось</span>
               <strong id="today-remaining">00:00:00</strong>
             </div>
           </div>
@@ -325,11 +325,11 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=32"></script>
+  <script type="module" src="/static/js/main.js?v=33"></script>
   <script>
     if ('serviceWorker' in navigator && !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/static/sw.js?v=32').catch(() => {});
+        navigator.serviceWorker.register('/static/sw.js?v=33').catch(() => {});
       });
     }
   </script>
