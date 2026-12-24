@@ -64,7 +64,8 @@ export async function showNormCompletedNotification(totalSec) {
     body: t('notifBody', { time: formatDuration(totalSec * 1000) }),
     icon: '/static/icon.svg',
     badge: '/static/icon.svg',
-    tag: 'daily-norm-completed'
+    tag: 'daily-norm-completed',
+    renotify: true
   };
 
   try {
