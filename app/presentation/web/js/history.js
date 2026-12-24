@@ -655,6 +655,13 @@ export async function loadHistory(resetPagination = true) {
   const sessions = await apiRequest('/timer/history');
   if (!sessions) return;
   state.cachedSessions = sessions;
+
+  const activeFromHistory = sessions.find(s => !s.end_time) || null;
+  if (!activeFromHistory && state.activeStartTime) {
+    const { setUIState } = await import('./timer.js');
+    setUIState(null);
+  }
+
   renderStats(state.cachedSessions);
   if (resetPagination) {
     state.visibleDaysLimit = HISTORY_DAYS_PAGE_SIZE;

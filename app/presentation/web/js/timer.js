@@ -96,13 +96,17 @@ export function renderSummary(elapsedSeconds = 0) {
 }
 
 export function updateTimerTick() {
-  if (document.hidden) {
-    return;
-  }
   if (!state.activeStartTime) {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
     dom.timerDisplay.textContent = '00:00:00';
     dom.timerDisplay.classList.remove('overtime');
     renderSummary(0);
+    return;
+  }
+  if (document.hidden) {
     return;
   }
   const diff = Math.max(0, Date.now() - state.activeStartTime.getTime());
@@ -146,14 +150,17 @@ export function applyActionButtonsState() {
 }
 
 export function setUIState(session) {
-  clearInterval(state.timerInterval);
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
   if (!session) {
     state.activeStartTime = null;
     state.activeType = null;
     dom.statusBadge.textContent = t('statusIdle');
     dom.statusBadge.className = 'badge idle';
     dom.timerDisplay.textContent = '00:00:00';
-    dom.timerDisplay.classList.remove('overtime');
+    dom.timerDisplay.className = 'timer-clock';
     applyActionButtonsState();
     renderSummary(0);
     return;
