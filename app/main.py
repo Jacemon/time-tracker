@@ -18,19 +18,23 @@ notification_service = NormNotificationService()
 
 
 async def _push_norm_worker():
+  import logging
+  logger = logging.getLogger("uvicorn.error")
   while True:
     try:
       async with async_session_maker() as db:
         user_repo = PostgresUserRepository(db)
         session_repo = PostgresSessionRepository(db)
         settings_repo = PostgresSettingsRepository(db)
-        await notification_service.check_and_notify(
+        sent = await notification_service.check_and_notify(
           user_repo=user_repo,
           session_repo=session_repo,
           settings_repo=settings_repo,
         )
-    except Exception:
-      pass
+        if sent:
+          logger.info("Norm completion notifications sent: %s", sent)
+    except Exception as exc:
+      logger.exception("Norm notification worker failed: %s", exc)
     await asyncio.sleep(60)
 
 

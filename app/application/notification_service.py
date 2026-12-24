@@ -57,8 +57,6 @@ class NormNotificationService:
       today_suffixes.add(f":{local_date_str}")
 
       dedup_key = f"{uid}:{local_date_str}"
-      if dedup_key in self._sent_norm_keys:
-        continue
 
       day_start_local = datetime.combine(local_now.date(), time.min, tzinfo=tz)
       day_start_utc = day_start_local.astimezone(timezone.utc)
@@ -78,6 +76,7 @@ class NormNotificationService:
 
       total_norm_sec = (work_min + break_min) * 60
       if total_norm_sec <= 0:
+        self._sent_norm_keys.discard(dedup_key)
         continue
 
       sessions = await session_repo.get_user_sessions(uid)
@@ -96,21 +95,27 @@ class NormNotificationService:
       counted_break_sec = min(break_sec, break_min * 60)
       effective_total_sec = work_sec + counted_break_sec
 
-      if effective_total_sec >= total_norm_sec:
-        delivered_for_user = 0
-        for channel in self.channels:
-          try:
-            delivered_for_user += await channel.send_norm_completed(
-              user=user,
-              effective_seconds=effective_total_sec,
-              norm_seconds=total_norm_sec,
-              date_str=local_date_str,
-            )
-          except Exception:
-            continue
+      if effective_total_sec < total_norm_sec:
+        self._sent_norm_keys.discard(dedup_key)
+        continue
 
-        self._sent_norm_keys.add(dedup_key)
-        sent_count += delivered_for_user
+      if dedup_key in self._sent_norm_keys:
+        continue
+
+      delivered_for_user = 0
+      for channel in self.channels:
+        try:
+          delivered_for_user += await channel.send_norm_completed(
+            user=user,
+            effective_seconds=effective_total_sec,
+            norm_seconds=total_norm_sec,
+            date_str=local_date_str,
+          )
+        except Exception:
+          continue
+
+      self._sent_norm_keys.add(dedup_key)
+      sent_count += delivered_for_user
 
     if today_suffixes:
       self._sent_norm_keys = {
