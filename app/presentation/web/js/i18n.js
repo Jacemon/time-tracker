@@ -28,6 +28,7 @@ const TRANSLATIONS = {
 
     todayTitle: 'Сегодня',
     leaveLabel: 'Уход',
+    leaveLabelWithBalance: 'Уход (с балансом)',
     leaveWeekend: 'Выходной',
     leaveDone: 'Готово',
     statWork: 'Работа',
@@ -145,7 +146,8 @@ const TRANSLATIONS = {
     btnStop: 'Stop',
 
     todayTitle: 'Today',
-    leaveLabel: 'Leave at',
+    leaveLabel: 'Leave',
+    leaveLabelWithBalance: 'Leave (with balance)',
     leaveWeekend: 'Day off',
     leaveDone: 'Done',
     statWork: 'Work',

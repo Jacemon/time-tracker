@@ -521,6 +521,29 @@ button .icon {
   text-align: right;
 }
 
+.leave-box.leave-toggleable {
+  cursor: pointer;
+  user-select: none;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.leave-box.leave-toggleable:active {
+  transform: scale(0.98);
+}
+
+.leave-box.leave-toggleable.is-norm-mode {
+  border-color: var(--border-color);
+}
+
+.leave-box.leave-toggleable .stat-label {
+  display: inline-block;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
 .leave-value {
   display: block;
   font-size: 1.05rem;

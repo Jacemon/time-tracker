@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Time Tracker</title>
-  <link rel="manifest" href="/static/manifest.json?v=33">
-  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=33">
-  <link rel="stylesheet" href="/static/style.css?v=33">
+  <link rel="manifest" href="/static/manifest.json?v=34">
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg?v=34">
+  <link rel="stylesheet" href="/static/style.css?v=34">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -71,8 +71,8 @@
               <h3 data-i18n="todayTitle">Сегодня</h3>
               <div id="today-progress-text" class="progress-pct">0%</div>
             </div>
-            <div class="leave-box">
-              <span class="stat-label" data-i18n="leaveLabel">Уход</span>
+            <div id="leave-box" class="leave-box leave-toggleable">
+              <span id="leave-label" class="stat-label" data-i18n="leaveLabel">Уход</span>
               <strong id="estimated-leave-time" class="leave-value">—</strong>
             </div>
           </div>
@@ -325,11 +325,11 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=33"></script>
+  <script type="module" src="/static/js/main.js?v=34"></script>
   <script>
     if ('serviceWorker' in navigator && !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/static/sw.js?v=33').catch(() => {});
+        navigator.serviceWorker.register('/static/sw.js?v=34').catch(() => {});
       });
     }
   </script>

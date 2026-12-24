@@ -16,7 +16,8 @@ const todayAltMode = {
   work: false,
   break: false,
   total: false,
-  remaining: false
+  remaining: false,
+  leave: false
 };
 let todayToggleBound = false;
 let lastElapsedSeconds = 0;
@@ -32,6 +33,14 @@ function bindTodayToggleEvents() {
       renderSummary(lastElapsedSeconds);
     });
   });
+
+  const leaveBox = document.getElementById('leave-box');
+  if (leaveBox) {
+    leaveBox.addEventListener('click', () => {
+      todayAltMode.leave = !todayAltMode.leave;
+      renderSummary(lastElapsedSeconds);
+    });
+  }
 }
 
 function getMonthPriorBalanceMs(nowDate) {
@@ -173,11 +182,41 @@ export function renderSummary(elapsedSeconds = 0) {
 
   handleNormNotificationState(nowDate, totalNormSec, remainingSec, effectiveTotalSec);
 
-  if (totalNormSec === 0) {
-    dom.estimatedLeaveDisplay.textContent = t('leaveWeekend');
+  const leaveBoxEl = document.getElementById('leave-box');
+  const leaveLabelEl = document.getElementById('leave-label');
+  if (leaveLabelEl) {
+    leaveLabelEl.textContent = t(todayAltMode.leave ? 'leaveLabelWithBalance' : 'leaveLabel');
+  }
+  if (leaveBoxEl) {
+    leaveBoxEl.classList.toggle('is-norm-mode', todayAltMode.leave);
+  }
+
+  const todayOvertimeMs = Math.max(0, (effectiveTotalSec - totalNormSec) * 1000);
+
+  if (todayAltMode.leave) {
+    if (remainingWithBalanceMs <= 0) {
+      const spareMs = Math.abs(remainingWithBalanceMs);
+      dom.estimatedLeaveDisplay.textContent = spareMs > 0
+        ? `${t('leaveDone')} (+${formatDuration(spareMs)})`
+        : t('leaveDone');
+      dom.estimatedLeaveDisplay.className = 'leave-value done';
+    } else {
+      const leaveDate = new Date(Date.now() + remainingWithBalanceMs);
+      dom.estimatedLeaveDisplay.textContent = leaveDate.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      dom.estimatedLeaveDisplay.className = 'leave-value';
+    }
+  } else if (totalNormSec === 0) {
+    dom.estimatedLeaveDisplay.textContent = todayOvertimeMs > 0
+      ? `${t('leaveWeekend')} (+${formatDuration(todayOvertimeMs)})`
+      : t('leaveWeekend');
     dom.estimatedLeaveDisplay.className = 'leave-value done';
   } else if (remainingSec === 0) {
-    dom.estimatedLeaveDisplay.textContent = t('leaveDone');
+    dom.estimatedLeaveDisplay.textContent = todayOvertimeMs > 0
+      ? `${t('leaveDone')} (+${formatDuration(todayOvertimeMs)})`
+      : t('leaveDone');
     dom.estimatedLeaveDisplay.className = 'leave-value done';
   } else {
     const leaveBase = state.todayStartTime ? state.todayStartTime.getTime() : Date.now();
